@@ -61,10 +61,30 @@ const displayName = tags => tags.name || tags["name:en"] || "(no name)";
 // ---- map --------------------------------------------------------------------
 
 const map = L.map("map", { worldCopyJump: true }).setView([10, 20], 2);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
+// Two backgrounds. Satellite helps place a pin exactly on a shore or pier.
+// Esri World Imagery is one OpenStreetMap has permission to trace from
+// (https://wiki.openstreetmap.org/wiki/Esri); Google's imagery is not.
+const baseLayers = {
+  Map: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 20,
+    maxNativeZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }),
+  Satellite: L.tileLayer("https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 20,
+    maxNativeZoom: 19,
+    attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a> and its data providers · ' +
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }),
+};
+function storedBase() {
+  try { return localStorage.getItem("osm-divespot-base"); } catch { return null; }
+}
+(baseLayers[storedBase()] || baseLayers.Map).addTo(map);
+L.control.layers(baseLayers, null, { position: "topright", collapsed: false }).addTo(map);
+map.on("baselayerchange", e => {
+  try { localStorage.setItem("osm-divespot-base", e.name); } catch { /* not important */ }
+});
 const nearbyLayer = L.layerGroup().addTo(map);
 let pinMarker = null;
 
