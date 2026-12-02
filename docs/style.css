@@ -42,7 +42,13 @@ p { margin: 6px 0; }
 .hint { font-size: 13px; }
 .error { color: var(--error); white-space: pre-wrap; }
 .error:empty { display: none; }
-.readout { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.busy::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px;
+  border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .busy::before { animation-duration: 2.4s; } }
 .row { display: flex; gap: 8px; }
 .row input { flex: 1; }
 input, select, textarea, button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }

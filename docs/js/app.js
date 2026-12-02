@@ -185,11 +185,13 @@ $("check-nearby").onclick = async () => {
   $("nearby-features").innerHTML = "";
   nearbyLayer.clearLayers();
   const { lat, lon } = state.pin;
+  setBusy(true);
   // On the live server, show dive sites from yesterday's extract straight away;
   // the live search then adds lakes and beaches and any newer sites.
+  if (state.server === "live") await state.extractReady;
   const extract = state.server === "live" ? extractElements() : [];
   if (extract.length) {
-    renderNearby(sortNearby(extract, lat, lon));
+    renderNearby(sortNearby(extract, lat, lon), { searching: true });
     $("nearby-status").textContent = "Checking the live map for newer sites, lakes and beaches…";
   }
   try {
@@ -204,8 +206,15 @@ $("check-nearby").onclick = async () => {
     renderNearby(sortNearby(extract, lat, lon));
     $("nearby-status").textContent = `Couldn't search the live map (${err.message}). ` +
       (extract.length ? "Dive sites are from yesterday's extract, but lakes and beaches can't be shown." : "Check the map for an existing site before adding one.");
+  } finally {
+    if (pinUnchanged(lat, lon)) setBusy(false);
   }
 };
+
+/** A spinner beside the search status while the live search runs. */
+function setBusy(busy) {
+  $("nearby-status").classList.toggle("busy", busy);
+}
 
 const pinUnchanged = (lat, lon) => state.pin && state.pin.lat === lat && state.pin.lon === lon && !$("step-nearby").hidden;
 
@@ -221,10 +230,10 @@ function extractElements() {
 
 const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", sinkhole: "Sinkhole or cenote", spring: "Spring", pier: "Pier", pool: "Pool or sports centre" };
 
-function renderNearby({ sites, features }) {
+function renderNearby({ sites, features }, { searching = false } = {}) {
   $("add-new").textContent = sites.length || features.length
     ? "None of these: add a new dive site"
-    : "Nothing nearby: add a new dive site";
+    : searching ? "Add a new dive site" : "Nothing nearby: add a new dive site";
   $("nearby-status").textContent = (sites.length || features.length
     ? "If one of these is the site, use it rather than adding a duplicate."
     : "Nothing mapped near the pin.") +
@@ -272,6 +281,7 @@ $("add-new").onclick = () => {
 };
 
 async function selectExisting(type, id) {
+  toast(`Loading ${type}/${id}…`);
   try {
     const element = await osm.fetchElement(state.server, type, id);
     const pos = await osm.positionOf(state.server, element);
@@ -681,7 +691,7 @@ async function start() {
     $("check-nearby").remove();
     return;
   }
-  loadExtract();
+  state.extractReady = loadExtract();
   const params = new URLSearchParams(location.search);
   const ref = params.get("osm");
   if (ref && /^(node|way|relation)\/\d+$/.test(ref)) {
@@ -689,9 +699,15 @@ async function start() {
     selectExisting(type, id);
   } else if (params.has("lat") && params.has("lon")) {
     const p = parseCoords(`${params.get("lat")}, ${params.get("lon")}`);
-    if (p) setPin(p.lat, p.lon, { zoom: true, moved: true });
-    else $("place-error").textContent = `The link's position (${params.get("lat")}, ${params.get("lon")}) can't be read. Place the pin on the map instead.`;
     state.arrivalName = params.get("name") || "";
+    if (p) {
+      // A link with a position goes straight to the search; Back returns to
+      // the pin if it needs moving.
+      setPin(p.lat, p.lon, { zoom: true, moved: true });
+      $("check-nearby").click();
+    } else {
+      $("place-error").textContent = `The link's position (${params.get("lat")}, ${params.get("lon")}) can't be read. Place the pin on the map instead.`;
+    }
   }
 }
 

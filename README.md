@@ -48,7 +48,7 @@ https://notionparallax.github.io/osm-divespot/?lat=-33.7181&lon=151.3240&name=SS
 https://notionparallax.github.io/osm-divespot/?osm=node/663870624
 ```
 
-Only what's in the link is sent, and only when the diver clicks it.
+A link with a position goes straight to the search for sites near it; a link with `osm=` opens that element's details. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
 
 ## Development server and live server
 
