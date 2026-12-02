@@ -1,0 +1,29 @@
+{
+  "type": "node",
+  "id": 663870624,
+  "lat": 54.123456,
+  "lon": 7.654321,
+  "version": 7,
+  "tags": {
+    "depth": "1.1",
+    "depth:exposition": "shoaler",
+    "depth:source_quality": "least_depth_known",
+    "depth:technique": "echo;diver;sonar",
+    "historic": "wreck",
+    "name": "George H. Hastie",
+    "old_website": "https://web.archive.org/web/20171026133616/http://www.dive-links.com:80/",
+    "scuba_diving:divespot": "yes",
+    "seamark:lnam": "00B4000003161389",
+    "seamark:type": "wreck",
+    "seamark:wreck:category": "dangerous",
+    "seamark:wreck:water_level": "submerged",
+    "sport": "scuba_diving",
+    "verified": "no, please check and del this tag",
+    "website": "https://www.wrecksite.eu/wreck.aspx?89968",
+    "website:note": "dive-links.com/tauchplatz.php?id=1788 does not exist",
+    "wreck:cargo": "Fischkutter (Stahl)",
+    "wreck:date_sunk": "1957",
+    "wreck:nationality": "französisch",
+    "wreck:visible_at_low_tide": "no"
+  }
+}

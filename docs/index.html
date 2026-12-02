@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0 -->
+<!-- AI-generated (Claude). OSM-divespot: add, confirm or correct a dive site in OpenStreetMap. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSM-divespot</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>OSM-divespot</h1>
+  <label class="server">Saving to
+    <select id="server"></select>
+  </label>
+  <span id="who" class="muted"></span>
+</header>
+<main>
+  <aside id="panel">
+    <section id="step-place">
+      <h2>1. Where is it?</h2>
+      <p>Zoom in to street level and click the map to place the pin, or paste coordinates. You can drag the pin afterwards.</p>
+      <div class="row">
+        <input id="coords" type="text" placeholder="-33.7181, 151.3240" aria-label="Coordinates">
+        <button id="use-coords" type="button">Go</button>
+      </div>
+      <p class="hint">Decimal degrees, degrees and minutes (33°43.085'S 151°19.442'E), or degrees, minutes and seconds.</p>
+      <p id="pin-readout" class="readout"></p>
+      <p id="place-error" class="error" role="alert"></p>
+      <button id="check-nearby" type="button" class="primary" disabled>Check what's nearby</button>
+      <div class="legend">
+        <p class="muted">Dive sites already in OpenStreetMap:</p>
+        <p><span class="dot named"></span>Named <span class="dot unnamed"></span>Unnamed <span class="dot check"></span>Needs checking</p>
+        <p class="muted">Click one to check or correct it.</p>
+      </div>
+    </section>
+
+    <section id="step-nearby" hidden>
+      <h2>2. Is it already mapped?</h2>
+      <p id="nearby-status" class="muted"></p>
+      <div id="nearby-sites"></div>
+      <div id="nearby-features"></div>
+      <button id="add-new" type="button" class="primary">None of these: add a new dive site</button>
+      <button type="button" class="back" data-to="step-place">Back</button>
+    </section>
+
+    <section id="step-details" hidden>
+      <h2 id="details-title">3. About the site</h2>
+      <form id="details-form" novalidate></form>
+      <p id="details-error" class="error" role="alert"></p>
+      <button id="to-review" type="button" class="primary">Review the changes</button>
+      <button type="button" class="back" data-to="step-nearby">Back</button>
+    </section>
+
+    <section id="step-review" hidden>
+      <h2>4. Check and save</h2>
+      <p class="muted">These are the exact tags that will be saved. Grey rows are unchanged.</p>
+      <div id="review-tables"></div>
+      <label class="field">Changeset comment
+        <input id="cs-comment" type="text">
+      </label>
+      <p id="review-error" class="error" role="alert"></p>
+      <button id="save" type="button" class="primary">Log in and save</button>
+      <button type="button" class="back" data-to="step-details">Back</button>
+      <div class="note-box">
+        <p class="muted">No OpenStreetMap account? Leave a note with these details instead, and a volunteer will map it.</p>
+        <button id="leave-note" type="button">Leave a note instead</button>
+      </div>
+    </section>
+
+    <section id="step-done" hidden>
+      <h2>Saved</h2>
+      <div id="done-message"></div>
+      <button id="start-again" type="button" class="primary">Add or check another site</button>
+    </section>
+  </aside>
+  <div id="map"></div>
+</main>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

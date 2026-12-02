@@ -1,0 +1,10 @@
+{
+  "name": "osm-divespot",
+  "private": true,
+  "type": "module",
+  "license": "GPL-2.0-only",
+  "description": "Add, confirm or correct a dive site in OpenStreetMap",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

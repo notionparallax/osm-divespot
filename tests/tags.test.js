@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-2.0
+// AI-generated (Claude)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  parseAllowlist, isEditable, normaliseDepth, parseWikiLink, answersFromTags, touchedAnswers,
+  buildPointTags, buildAreaTags, checkChange, diffTags, guessKind,
+} from "../docs/js/tags.js";
+
+const allowlist = parseAllowlist(readFileSync(new URL("../docs/editable-tags.txt", import.meta.url), "utf8"));
+const hastie = JSON.parse(readFileSync(new URL("./fixtures/george-h-hastie.json", import.meta.url), "utf8"));
+
+test("allowlist protects chart, depth and contact tags", () => {
+  for (const key of ["seamark:type", "seamark:wreck:category", "depth", "depth:source_quality", "website",
+    "opening_hours", "addr:street", "surface", "wreck:cargo", "scuba_diving:depth:extra"]) {
+    assert.equal(isEditable(key, allowlist), false, key);
+  }
+  for (const key of ["name", "name:de", "name:zh-Hant", "scuba_diving:maxdepth", "scuba_diving:bottom_type",
+    "check_date", "wikipedia", "ele"]) {
+    assert.equal(isEditable(key, allowlist), true, key);
+  }
+});
+
+test("depth is unsigned metres", () => {
+  assert.equal(normaliseDepth("45.5"), "45.5");
+  assert.equal(normaliseDepth("45.50 m"), "45.5");
+  assert.equal(normaliseDepth("18m"), "18");
+  for (const bad of ["-40", "abc", "5-30", "0", "900"]) assert.throws(() => normaliseDepth(bad), bad);
+});
+
+test("wiki links", () => {
+  assert.deepEqual(parseWikiLink("en:SS Yongala"), { wikipedia: "en:SS Yongala" });
+  assert.deepEqual(parseWikiLink("https://en.wikipedia.org/wiki/SS_Yongala"), { wikipedia: "en:SS Yongala" });
+  assert.deepEqual(parseWikiLink("q1286267"), { wikidata: "Q1286267" });
+  assert.throws(() => parseWikiLink("SS Yongala"));
+});
+
+test("a new wreck point gets the wreck tags", () => {
+  const tags = buildPointTags({}, {
+    kind: "wreck", level: "attraction", name: " SS Yongala ", entry: ["boat"], maxdepth: "28 m",
+    bottom: ["sand", "mud"], wreckType: "ship", wreckYear: "1911", wiki: "en:SS Yongala",
+  }, { isNew: true });
+  assert.deepEqual(tags, {
+    sport: "scuba_diving",
+    "scuba_diving:divespot": "attraction",
+    name: "SS Yongala",
+    "scuba_diving:entry": "boat",
+    "scuba_diving:maxdepth": "28",
+    "scuba_diving:bottom_type": "sand;mud",
+    historic: "wreck",
+    "scuba_diving:type": "wreck",
+    "wreck:type": "ship",
+    "wreck:date_sunk": "1911",
+    wikipedia: "en:SS Yongala",
+  });
+  checkChange({}, tags, allowlist);
+});
+
+test("a new cave entry point gets natural=cave_entrance; a cavern says so", () => {
+  const tags = buildPointTags({}, { kind: "cave", level: "entry", name: "Eagle's Nest", cave: "cavern" }, { isNew: true });
+  assert.equal(tags.natural, "cave_entrance");
+  assert.equal(tags["scuba_diving:type"], "cavern");
+});
+
+test("confirming George H. Hastie touches only verified and check_date", () => {
+  const after = buildPointTags(hastie.tags, {}, { confirmed: true, date: "2026-12-02" });
+  checkChange(hastie.tags, after, allowlist);
+  const changed = diffTags(hastie.tags, after).filter(r => r.change !== "same");
+  assert.deepEqual(changed, [
+    { key: "check_date", before: undefined, after: "2026-12-02", change: "added" },
+    { key: "verified", before: "no, please check and del this tag", after: undefined, change: "removed" },
+  ]);
+  // Every chart and depth tag comes back byte for byte.
+  for (const key of Object.keys(hastie.tags).filter(k => k.startsWith("seamark:") || k.startsWith("depth"))) {
+    assert.equal(after[key], hastie.tags[key], key);
+  }
+});
+
+test("correcting one field leaves the untouched ones alone", () => {
+  const start = answersFromTags(hastie.tags);
+  assert.equal(start.kind, "wreck");
+  const current = { ...start, maxdepth: "12", entry: ["boat"] };
+  const a = touchedAnswers(start, current);
+  assert.deepEqual(Object.keys(a).sort(), ["entry", "maxdepth"]);
+  const after = buildPointTags(hastie.tags, a);
+  const changed = diffTags(hastie.tags, after).filter(r => r.change !== "same").map(r => r.key);
+  assert.deepEqual(changed, ["scuba_diving:entry", "scuba_diving:maxdepth"]);
+});
+
+test("names in other languages are added and removed", () => {
+  const before = { name: "Kreidesee", "name:en": "Chalk Lake", sport: "scuba_diving" };
+  const start = answersFromTags(before);
+  const a = touchedAnswers(start, { ...start, names: { en: "", de: "Kreidesee Hemmoor" } });
+  const after = buildPointTags(before, a);
+  assert.equal(after["name:en"], undefined);
+  assert.equal(after["name:de"], "Kreidesee Hemmoor");
+});
+
+test("an area keeps its sport list and natural tag", () => {
+  const lake = { natural: "water", water: "lake", name: "Gurrensee", sport: "swimming" };
+  const after = buildAreaTags(lake, { fee: "yes", ele: "275 m", access: "permit" });
+  assert.equal(after.sport, "swimming;scuba_diving");
+  assert.equal(after.natural, "water");
+  assert.equal(after.ele, "275");
+  checkChange(lake, after, allowlist);
+});
+
+test("checkChange refuses forbidden edits", () => {
+  assert.throws(() => checkChange(hastie.tags, { ...hastie.tags, depth: "30" }, allowlist), /depth is not on the allowlist/);
+  assert.throws(() => checkChange(hastie.tags, { ...hastie.tags, historic: "aircraft_wreck" }, allowlist), /historic may be added/);
+  assert.throws(() => checkChange(hastie.tags, { ...hastie.tags, verified: "yes" }, allowlist), /verified may only be removed/);
+  assert.throws(() => checkChange({ sport: "swimming;scuba_diving" }, { sport: "scuba_diving" }, allowlist), /sport may only/);
+  const { "seamark:type": _, ...withoutSeamark } = hastie.tags;
+  assert.throws(() => checkChange(hastie.tags, withoutSeamark, allowlist), /seamark:type/);
+});
+
+test("kind guesses", () => {
+  assert.equal(guessKind({ natural: "water" }), "lake");
+  assert.equal(guessKind({ "scuba_diving:type": "wall" }), "wall");
+  assert.equal(guessKind({ leisure: "sports_centre" }), "pool");
+  assert.equal(guessKind({}), "other");
+});

@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-2.0
+// AI-generated (Claude)
+// Turns OpenStreetMap search results into two lists for the diver: dive sites
+// already mapped near the pin, and mapped features (lakes, beaches, reefs and
+// so on) that could be tagged as a dive area.
+
+import { distanceMetres } from "./geo.js";
+
+export const SITE_RADIUS_M = 500;
+export const FEATURE_RADIUS_M = 150;
+
+const BUSINESS = { amenity: ["dive_centre", "dive_center"], shop: null, club: null };
+
+/** The same test the daily extract uses for "this is a dive site". */
+export function isDiveSite(tags) {
+  const divespot = tags["scuba_diving:divespot"];
+  if (divespot !== undefined) return divespot !== "no";
+  const sports = (tags.sport || "").split(";").map(s => s.trim());
+  if (!sports.includes("scuba_diving")) return false;
+  for (const [key, values] of Object.entries(BUSINESS)) {
+    if (tags[key] !== undefined && (values === null || values.includes(tags[key]))) return false;
+  }
+  return true;
+}
+
+/** What kind of taggable feature this is, or null if it isn't one we offer. */
+export function featureKind(tags) {
+  const natural = tags.natural;
+  if (natural === "water") return "lake";
+  if (natural === "beach") return "beach";
+  if (natural === "reef") return "reef";
+  if (natural === "cave_entrance") return "cave";
+  if (natural === "spring" || natural === "sinkhole") return "spring";
+  if (tags.man_made === "pier") return "pier";
+  if (["swimming_pool", "sports_centre", "swimming_area"].includes(tags.leisure)) return "pool";
+  return null;
+}
+
+/** Normalise Overpass JSON (`out tags center`) to {type, id, tags, lat, lon}. */
+export function fromOverpass(json) {
+  return (json.elements || []).map(e => ({
+    type: e.type,
+    id: e.id,
+    tags: e.tags || {},
+    lat: e.lat ?? e.center?.lat,
+    lon: e.lon ?? e.center?.lon,
+  })).filter(e => Number.isFinite(e.lat) && Number.isFinite(e.lon));
+}
+
+/** Normalise an OSM API /map.json response. Ways get the average of their nodes in the response. */
+export function fromApiMap(json) {
+  const nodes = new Map();
+  for (const e of json.elements || []) if (e.type === "node") nodes.set(e.id, e);
+  const out = [];
+  for (const e of json.elements || []) {
+    if (!e.tags || !Object.keys(e.tags).length) continue;
+    if (e.type === "node") {
+      out.push({ type: "node", id: e.id, tags: e.tags, lat: e.lat, lon: e.lon });
+    } else if (e.type === "way") {
+      const pts = (e.nodes || []).map(id => nodes.get(id)).filter(Boolean);
+      if (!pts.length) continue;
+      out.push({
+        type: "way", id: e.id, tags: e.tags,
+        lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
+        lon: pts.reduce((s, p) => s + p.lon, 0) / pts.length,
+      });
+    }
+  }
+  return out;
+}
+
+/** Split elements into nearby dive sites and taggable features, nearest first, without duplicates. */
+export function sortNearby(elements, lat, lon) {
+  const seen = new Set();
+  const sites = [];
+  const features = [];
+  for (const e of elements) {
+    const key = `${e.type}/${e.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const item = { ...e, key, distance: distanceMetres(lat, lon, e.lat, e.lon) };
+    if (isDiveSite(e.tags)) {
+      if (item.distance <= SITE_RADIUS_M) sites.push(item);
+    } else {
+      const kind = featureKind(e.tags);
+      if (kind) features.push({ ...item, kind });
+    }
+  }
+  const byDistance = (x, y) => x.distance - y.distance;
+  return { sites: sites.sort(byDistance), features: features.sort(byDistance) };
+}
+
+/** The Overpass query for everything the page needs around a point. */
+export function overpassQuery(lat, lon) {
+  const at = `${lat.toFixed(7)},${lon.toFixed(7)}`;
+  return `[out:json][timeout:25];
+(
+  nwr(around:${SITE_RADIUS_M},${at})["scuba_diving:divespot"];
+  nwr(around:${SITE_RADIUS_M},${at})["sport"~"(^|;)scuba_diving(;|$)"];
+  nwr(around:${FEATURE_RADIUS_M},${at})["natural"~"^(water|beach|reef|cave_entrance|spring|sinkhole)$"];
+  nwr(around:${FEATURE_RADIUS_M},${at})["man_made"="pier"];
+  nwr(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_pool|sports_centre|swimming_area)$"];
+)->.near;
+is_in(${at})->.inside;
+(
+  way(pivot.inside)["natural"~"^(water|beach|reef)$"];
+  rel(pivot.inside)["natural"~"^(water|beach|reef)$"];
+)->.around;
+(.near; .around;);
+out tags center;`;
+}

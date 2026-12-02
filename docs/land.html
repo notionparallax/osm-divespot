@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0 -->
+<!-- AI-generated (Claude). OpenStreetMap sends the login popup back here; it hands the reply to the main page and closes. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSM-divespot login</title>
+<style>body { font: 15px system-ui, sans-serif; margin: 32px; color: #1a1a1a; background: #fff; }</style>
+</head>
+<body>
+<p id="msg">Finishing login…</p>
+<script>
+  if (window.opener) {
+    window.opener.postMessage({ type: "osm-divespot-auth", search: location.search }, location.origin);
+    window.close();
+  } else {
+    document.getElementById("msg").textContent = "Login finished. You can close this window and go back to OSM-divespot.";
+  }
+</script>
+</body>
+</html>

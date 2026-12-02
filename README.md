@@ -1,0 +1,85 @@
+# OSM-divespot
+
+<!-- AI-generated (Claude) -->
+
+A small web page for adding a dive site to [OpenStreetMap](https://www.openstreetmap.org), or confirming and correcting one that's already there. Edits are saved under the diver's own OpenStreetMap account. It was built for the [Subsurface](https://subsurface-divelog.org) dive log, as part of [subsurface/subsurface#4589](https://github.com/subsurface/subsurface/issues/4589), but any dive log can link to it.
+
+Dive sites saved here appear the next day in [osm-dive-data](https://github.com/notionparallax/osm-dive-data), the daily extract that Subsurface reads.
+
+## How it works
+
+1. **Place the pin.** Click the map at street level, paste coordinates, or arrive from a link that carries a position.
+2. **Check what's nearby.** The page lists dive sites within 500 m, and lakes, beaches, reefs, piers and pools at the pin.
+3. **Choose one:**
+   - confirm or correct an existing dive site;
+   - mark an existing lake, beach, reef, pier or pool as a dive area, and add an entry point;
+   - add a new dive site.
+4. **Fill in the form.** The fields depend on the kind of site.
+5. **Review the exact tags,** then log in and save them as one changeset. Without an account, the diver can leave an OpenStreetMap note instead.
+
+## Tagging
+
+The page uses three levels, with existing keys:
+
+| Level | Tagging |
+|---|---|
+| Dive area | The existing lake, beach or reef, plus `sport=scuba_diving` |
+| Entry point, where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps`, `ladder` or `boat` |
+| Underwater feature, such as a wreck | `scuba_diving:divespot=attraction`, plus its own tags such as `historic=wreck` |
+
+Depth is written only as `scuba_diving:maxdepth`, in unsigned metres. The bottom is written as `scuba_diving:bottom_type`, a semicolon list of the words nautical charts use: `sand`, `mud`, `gravel`, `stones`, `rocky`, `coral`. That key is new. It follows a [2021 suggestion on the wiki talk page](https://wiki.openstreetmap.org/wiki/Talk:Tag:sport%3Dscuba_diving) that sand and rocks aren't dive "types".
+
+### What the page may edit
+
+The page changes only the tags matched by [`docs/editable-tags.txt`](docs/editable-tags.txt), one regular expression per line. Every other tag is shown read-only and sent back unchanged. So nautical chart tags (`seamark:*`, `depth`), addresses and opening hours are never touched. The code adds a few rules a pattern can't express:
+
+- `natural` and `historic` may be added, but never changed;
+- `verified` may only be removed (old imports say `verified=no, please check and del this tag`);
+- `sport` may only gain or lose `scuba_diving`, so `swimming;scuba_diving` stays intact.
+
+Each changeset carries `created_by=OSM-divespot`, `source=survey` and `hashtags=#osmdivespot`, so every edit from the page can be reviewed in one place.
+
+## Linking to the page
+
+Any dive log can open the page with a site filled in:
+
+```
+https://notionparallax.github.io/osm-divespot/?lat=-33.7181&lon=151.3240&name=SS%20Duckenfield
+https://notionparallax.github.io/osm-divespot/?osm=node/663870624
+```
+
+Only what's in the link is sent, and only when the diver clicks it.
+
+## Development server and live server
+
+The page starts on OpenStreetMap's development server, where edits are only tests. Switch to the live server from the menu at the top. Searching works on both, but saving needs the page registered with each server.
+
+### Registering the page with OpenStreetMap
+
+Do this once on each server, logged in as the person who maintains the page:
+
+1. Open **My settings > OAuth 2 applications > Register new application**:
+   - development: <https://master.apis.dev.openstreetmap.org/oauth2/applications/new>
+   - live: <https://www.openstreetmap.org/oauth2/applications/new>
+2. Name: `OSM-divespot`.
+3. Redirect URIs, one per line:
+   ```
+   https://notionparallax.github.io/osm-divespot/land.html
+   http://127.0.0.1:8765/land.html
+   ```
+4. Untick **Confidential application**. The page runs in the browser and can't keep a secret.
+5. Permissions: **Read user preferences**, **Modify the map**, **Modify notes**.
+6. Copy the **Client ID** into `docs/js/config.js` for that server. Client IDs are public, so they're safe to commit.
+
+## Running it locally
+
+```sh
+npm test                       # or: node --test tests/
+cd docs && python -m http.server 8765
+```
+
+Then open <http://127.0.0.1:8765/>. There's nothing to install: the page is plain HTML and JavaScript modules, with [Leaflet](https://leafletjs.com) from a CDN.
+
+## Licences
+
+The code is under the GNU General Public License version 2, the same as Subsurface. Map data and search results are © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
