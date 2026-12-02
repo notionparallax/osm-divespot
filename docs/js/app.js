@@ -281,7 +281,12 @@ async function selectExisting(type, id) {
     state.area = null;
     renderDetails();
   } catch (err) {
-    toast(`Couldn't load ${type}/${id}: ${err.message}`);
+    const message = err.status === 404 || err.status === 410
+      ? `${type}/${id} isn't on ${state.server === "live" ? "OpenStreetMap" : "the development server"}. It may have been deleted, or be on the other server.`
+      : `Couldn't load ${type}/${id}: ${err.message}`;
+    toast(message);
+    // Arriving from a link, the place step is showing: keep the message there too.
+    if (!$("step-place").hidden) $("place-error").textContent = message;
   }
 }
 
@@ -685,6 +690,7 @@ async function start() {
   } else if (params.has("lat") && params.has("lon")) {
     const p = parseCoords(`${params.get("lat")}, ${params.get("lon")}`);
     if (p) setPin(p.lat, p.lon, { zoom: true, moved: true });
+    else $("place-error").textContent = `The link's position (${params.get("lat")}, ${params.get("lon")}) can't be read. Place the pin on the map instead.`;
     state.arrivalName = params.get("name") || "";
   }
 }
