@@ -25,11 +25,10 @@
       <h2>1. Where is it?</h2>
       <p>Zoom in to street level and click the map to place the pin, or paste coordinates. You can drag the pin afterwards.</p>
       <div class="row">
-        <input id="coords" type="text" placeholder="-33.7181, 151.3240" aria-label="Coordinates">
+        <input id="coords" type="text" placeholder="-33.7181, 151.3240" aria-label="Coordinates"
+          title="Decimal degrees (-33.7181, 151.3240), degrees and minutes (33°43.085'S 151°19.442'E), or degrees, minutes and seconds (33°43'5.1&quot;S 151°19'26.5&quot;E)">
         <button id="use-coords" type="button">Go</button>
       </div>
-      <p class="hint">Decimal degrees, degrees and minutes (33°43.085'S 151°19.442'E), or degrees, minutes and seconds.</p>
-      <p id="pin-readout" class="readout"></p>
       <p id="place-error" class="error" role="alert"></p>
       <button id="check-nearby" type="button" class="primary" disabled>Check what's nearby</button>
       <div class="legend">

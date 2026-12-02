@@ -52,7 +52,7 @@ Only what's in the link is sent, and only when the diver clicks it.
 
 ## Development server and live server
 
-The page starts on OpenStreetMap's development server, where edits are only tests. Switch to the live server from the menu at the top. Searching works on both, but saving needs the page registered with each server.
+OpenStreetMap's development server is for test edits; nothing there reaches the real map, and it has none of the real map's dive sites. The page starts there once it's registered on that server, and on the live server until then. Switch from the menu at the top. Searching works on both, but saving needs the page registered with each server. It's currently registered on the live server only.
 
 ### Registering the page with OpenStreetMap
 

@@ -87,7 +87,8 @@ function setPin(lat, lon, { zoom = false, moved = false } = {}) {
 }
 
 function updateReadout() {
-  $("pin-readout").textContent = state.pin ? `Pin: ${formatCoords(state.pin.lat, state.pin.lon)}` : "";
+  // The box always shows the pin, as the decimal degrees that will be saved.
+  if (state.pin) $("coords").value = formatCoords(state.pin.lat, state.pin.lon);
   $("check-nearby").disabled = !state.pin;
 }
 
@@ -151,7 +152,7 @@ function extractPopup(feature) {
 $("use-coords").onclick = () => {
   const parsed = parseCoords($("coords").value);
   $("place-error").textContent = parsed ? "" :
-    "Couldn't read those coordinates. Try \"-33.7181, 151.3240\" or \"33°43.085'S 151°19.442'E\".";
+    "Couldn't read those coordinates. Try \"-33.7181, 151.3240\" or \"33°43.085'S 151°19.442'E\". Hover over the box for the formats.";
   if (parsed) setPin(parsed.lat, parsed.lon, { zoom: true, moved: true });
 };
 $("coords").addEventListener("keydown", e => { if (e.key === "Enter") $("use-coords").click(); });
@@ -162,17 +163,27 @@ $("check-nearby").onclick = async () => {
   $("nearby-sites").innerHTML = "";
   $("nearby-features").innerHTML = "";
   nearbyLayer.clearLayers();
+  const { lat, lon } = state.pin;
+  // On the live server, show dive sites from yesterday's extract straight away;
+  // the live search then adds lakes and beaches and any newer sites.
+  const extract = state.server === "live" ? extractElements() : [];
+  if (extract.length) {
+    renderNearby(sortNearby(extract, lat, lon));
+    $("nearby-status").textContent = "Checking the live map for newer sites, lakes and beaches…";
+  }
   try {
-    const elements = await osm.findNearby(state.server, state.pin.lat, state.pin.lon);
-    renderNearby(sortNearby(elements, state.pin.lat, state.pin.lon));
+    const elements = await osm.findNearby(state.server, lat, lon);
+    if (!pinUnchanged(lat, lon)) return;
+    renderNearby(sortNearby([...elements, ...extract], lat, lon));
   } catch (err) {
-    // Fall back to yesterday's extract for dive sites; lakes and beaches need the live search.
-    const fallback = state.server === "live" ? extractElements() : [];
-    renderNearby(sortNearby(fallback, state.pin.lat, state.pin.lon));
-    $("nearby-status").textContent = `Couldn't search near the pin: ${err.message}. ` +
-      (fallback.length ? "These dive sites come from yesterday's extract. Lakes and beaches can't be shown." : "Check the map for an existing site before adding one.");
+    if (!pinUnchanged(lat, lon)) return;
+    renderNearby(sortNearby(extract, lat, lon));
+    $("nearby-status").textContent = `Couldn't search the live map (${err.message}). ` +
+      (extract.length ? "Dive sites are from yesterday's extract, but lakes and beaches can't be shown." : "Check the map for an existing site before adding one.");
   }
 };
+
+const pinUnchanged = (lat, lon) => state.pin && state.pin.lat === lat && state.pin.lon === lon && !$("step-nearby").hidden;
 
 /** The extract's sites as search results, for when the live search fails. */
 function extractElements() {
@@ -187,15 +198,17 @@ function extractElements() {
 const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", spring: "Spring or sinkhole", pier: "Pier", pool: "Pool or sports centre" };
 
 function renderNearby({ sites, features }) {
-  $("nearby-status").textContent = sites.length || features.length
+  $("nearby-status").textContent = (sites.length || features.length
     ? "If one of these is the site, use it rather than adding a duplicate."
-    : "Nothing mapped near the pin.";
+    : "Nothing mapped near the pin.") +
+    (state.server === "dev" ? " This is the development server, which has none of the real map's dive sites. Switch to the live server to see them." : "");
   const siteCards = sites.map(s => `<div class="card">
       <div class="title">${esc(displayName(s.tags))}</div>
       <div class="muted">${formatDistance(s.distance)} away · <a href="${esc(elementUrl(s.type, s.id))}" target="_blank" rel="noopener">${esc(s.key)}</a></div>
       <button type="button" data-site="${esc(s.key)}">This is it: check or correct it</button>
     </div>`).join("");
   $("nearby-sites").innerHTML = sites.length ? `<h3>Dive sites within 500 m</h3>${siteCards}` : "";
+  nearbyLayer.clearLayers();
   const featureCards = features.map(f => `<div class="card">
       <div class="title">${esc(f.tags.name || FEATURE_LABELS[f.kind])}</div>
       <div class="muted">${esc(FEATURE_LABELS[f.kind])} · ${f.distance < 20 ? "at the pin" : `${formatDistance(f.distance)} away`} · <a href="${esc(elementUrl(f.type, f.id))}" target="_blank" rel="noopener">${esc(f.key)}</a></div>
@@ -485,7 +498,9 @@ function renderReview() {
     parts.push(`<h3>Change ${esc(`${e.type}/${e.id}`)}${esc(where)}</h3>${diffTable(e.before, e.tags)}`);
   }
   for (const e of create) parts.push(`<h3>New point at ${esc(formatCoords(e.lat, e.lon))}</h3>${diffTable({}, e.tags)}`);
-  $("review-tables").innerHTML = parts.join("");
+  $("review-tables").innerHTML = (state.server === "live"
+    ? "<p><strong>This saves to the live OpenStreetMap.</strong> Everyone will see the change.</p>"
+    : "<p>This saves to the development server, as a test. The real map won't change.</p>") + parts.join("");
   $("cs-comment").value = comment;
   $("review-error").textContent = "";
   $("save").textContent = osm.savedToken(state.server) ? "Save" : "Log in and save";

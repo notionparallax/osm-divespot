@@ -24,11 +24,12 @@ export const SERVERS = {
     label: "OpenStreetMap (live)",
     web: "https://www.openstreetmap.org",
     api: "https://api.openstreetmap.org",
-    clientId: "",
+    clientId: "2FpaJnYot7o84BJ_90KjbAycShiHJXOaWg-AfMwlDks",
   },
 };
 
-export const DEFAULT_SERVER = "dev";
+// Start on the development server once it's registered; until then, live.
+export const DEFAULT_SERVER = SERVERS.dev.clientId ? "dev" : "live";
 
 export const EXTRACT_URL = "https://raw.githubusercontent.com/notionparallax/osm-dive-data/data/sites.geojson";
 export const OVERPASS_URLS = [

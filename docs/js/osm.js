@@ -161,6 +161,7 @@ export async function findNearby(server, lat, lon) {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ data: overpassQuery(lat, lon) }),
+          signal: AbortSignal.timeout(20000),
         });
         if (response.ok) return fromOverpass(await response.json());
         status = `HTTP ${response.status}`;
