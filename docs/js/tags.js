@@ -150,10 +150,11 @@ const setOrDelete = (tags, key, value) => {
  * dive site being corrected. `a` holds only the touched answers. Kind-specific
  * tags such as historic=wreck are added only where the key is absent.
  */
-export function buildPointTags(existing, a, { isNew = false, confirmed = false, date = today() } = {}) {
+export function buildPointTags(existing, a, { isNew = false, addSport = false, confirmed = false, date = today() } = {}) {
   const t = { ...existing };
-  // An existing site keeps its sport and divespot unless the diver changes them.
-  if (isNew) t.sport = addToList(t.sport, "scuba_diving");
+  // An existing site keeps its sport and divespot unless the diver changes
+  // them; a new point, or a mapped cave that's becoming a dive site, gains them.
+  if (isNew || addSport) t.sport = addToList(t.sport, "scuba_diving");
   if (a.level) t["scuba_diving:divespot"] = a.level;
   else if (isNew && !t["scuba_diving:divespot"]) t["scuba_diving:divespot"] = "yes";
 

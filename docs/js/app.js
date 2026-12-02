@@ -6,7 +6,7 @@
 import { SERVERS, DEFAULT_SERVER, EXTRACT_URL, HASHTAG } from "./config.js";
 import { parseCoords, formatCoords } from "./coords.js";
 import { formatDistance } from "./geo.js";
-import { sortNearby, featureKind } from "./discover.js";
+import { sortNearby, featureKind, isDiveSite } from "./discover.js";
 import {
   KINDS, ENTRY_VALUES, BOTTOM_CHOICES, BOTTOM_LABELS, parseAllowlist, isEditable,
   answersFromTags, touchedAnswers, buildPointTags, buildAreaTags, checkChange, diffTags,
@@ -196,6 +196,9 @@ $("check-nearby").onclick = async () => {
     const elements = await osm.findNearby(state.server, lat, lon);
     if (!pinUnchanged(lat, lon)) return;
     renderNearby(sortNearby([...elements, ...extract], lat, lon));
+    if (elements.partial) {
+      $("nearby-status").textContent += " The full search was busy, so this is a quick search of a few hundred metres: a large lake around the pin may be missing.";
+    }
   } catch (err) {
     if (!pinUnchanged(lat, lon)) return;
     renderNearby(sortNearby(extract, lat, lon));
@@ -233,12 +236,17 @@ function renderNearby({ sites, features }) {
     </div>`).join("");
   $("nearby-sites").innerHTML = sites.length ? `<h3>Dive sites within 500 m</h3>${siteCards}` : "";
   nearbyLayer.clearLayers();
+  // A cave entrance, sinkhole or spring mapped as a point is the dive site
+  // itself: add dive details to it. Anything bigger is a dive area.
+  const isPointSite = f => f.type === "node" && ["cave", "sinkhole", "spring"].includes(f.kind);
   const featureCards = features.map(f => `<div class="card">
       <div class="title">${esc(f.tags.name || FEATURE_LABELS[f.kind])}</div>
       <div class="muted">${esc(FEATURE_LABELS[f.kind])} · ${f.distance < 20 ? "at the pin" : `${formatDistance(f.distance)} away`} · <a href="${esc(elementUrl(f.type, f.id))}" target="_blank" rel="noopener">${esc(f.key)}</a></div>
-      <button type="button" data-area="${esc(f.key)}">Mark this as a dive area</button>
+      ${isPointSite(f)
+        ? `<button type="button" data-site="${esc(f.key)}">This is it: add dive details to it</button>`
+        : `<button type="button" data-area="${esc(f.key)}">Mark this as a dive area</button>`}
     </div>`).join("");
-  $("nearby-features").innerHTML = features.length ? `<h3>Mapped here, could be a dive area</h3>${featureCards}` : "";
+  $("nearby-features").innerHTML = features.length ? `<h3>Mapped here, not yet a dive site</h3>${featureCards}` : "";
 
   for (const s of sites) {
     L.circleMarker([s.lat, s.lon], { radius: 9, weight: 3, color: "#1769aa", fillOpacity: 0 })
@@ -248,7 +256,7 @@ function renderNearby({ sites, features }) {
     L.circleMarker([f.lat, f.lon], { radius: 7, weight: 2, color: "#2e8b57", fillOpacity: 0.15 })
       .bindTooltip(f.tags.name || FEATURE_LABELS[f.kind]).addTo(nearbyLayer);
   }
-  for (const b of $("nearby-sites").querySelectorAll("button[data-site]")) {
+  for (const b of $("step-nearby").querySelectorAll("button[data-site]")) {
     b.onclick = () => { const [t, i] = b.dataset.site.split("/"); selectExisting(t, i); };
   }
   for (const b of $("nearby-features").querySelectorAll("button[data-area]")) {
@@ -381,7 +389,8 @@ function renderDetails() {
     const t = state.target;
     $("details-title").textContent = `3. ${displayName(t.tags)}`;
     state.start.point = answersFromTags(t.tags);
-    html = `<p class="muted"><a href="${esc(elementUrl(t.type, t.id))}" target="_blank" rel="noopener">${esc(`${t.type}/${t.id}`)}</a>, version ${t.version}.
+    html = (isDiveSite(t.tags) ? "" : `<p>This is mapped, but not yet as a dive site. Saving adds sport=scuba_diving and the details below. Its other tags stay as they are.</p>`) +
+      `<p class="muted"><a href="${esc(elementUrl(t.type, t.id))}" target="_blank" rel="noopener">${esc(`${t.type}/${t.id}`)}</a>, version ${t.version}.
       ${t.type === "node" ? "Drag the pin if the position is wrong." : "Its position can't be moved here."}</p>
       <label class="field"><input type="checkbox" id="confirmed"> I've dived here, and the position, name and kind are right</label>
       <div data-scope="point">${pointFields(state.start.point)}</div>
@@ -469,14 +478,24 @@ function planChanges() {
   } else if (state.mode === "existing") {
     const t = state.target;
     const confirmed = $("confirmed").checked;
-    const a = touchedAnswers(state.start.point, collect("point"));
-    const tags = buildPointTags(t.tags, a, { confirmed });
+    const current = collect("point");
+    const a = touchedAnswers(state.start.point, current);
+    // A cave, sinkhole or spring that isn't a dive site yet becomes one.
+    const becoming = !isDiveSite(t.tags);
+    if (becoming) {
+      if (!current.level) throw new Error("Say where the pin is: where divers go in, or on the thing they visit.");
+      a.kind = current.kind;
+      a.level = current.level;
+    }
+    const tags = buildPointTags(t.tags, a, { confirmed, addSport: becoming });
     const moved = t.type === "node" && state.pinMoved;
     if (!moved && JSON.stringify(tags) === JSON.stringify(t.tags)) {
       throw new Error("Nothing has changed. Tick the box to confirm the site, or correct a field.");
     }
     modify.push({ ...t, lat: moved ? pin.lat : t.lat, lon: moved ? pin.lon : t.lon, before: t.tags, tags });
-    comment = `${confirmed && !Object.keys(a).length ? "Confirm" : "Update"} dive site ${displayName(tags)}`;
+    comment = becoming
+      ? `Add dive details to ${displayName(tags)}`
+      : `${confirmed && !Object.keys(a).length ? "Confirm" : "Update"} dive site ${displayName(tags)}`;
   } else {
     const ar = state.area;
     const a = touchedAnswers(state.start.area, collect("area"));

@@ -63,6 +63,18 @@ test("a new cave entry point gets natural=cave_entrance; a cavern says so", () =
   assert.equal(tags["scuba_diving:type"], "cavern");
 });
 
+test("a mapped cave entrance becomes a dive site without losing its tags", () => {
+  const pines = { access: "permit", description: "Public can view cave entrance, divers require licence and permit",
+    fee: "no", name: "Pines Cave", natural: "cave_entrance", sinkhole: "pit" };
+  const after = buildPointTags(pines, { kind: "cave", level: "entry", cave: "cave", maxdepth: "35" }, { addSport: true });
+  assert.equal(after.sport, "scuba_diving");
+  assert.equal(after["scuba_diving:divespot"], "entry");
+  assert.equal(after["scuba_diving:type"], "cave");
+  assert.equal(after["scuba_diving:maxdepth"], "35");
+  for (const k of Object.keys(pines)) assert.equal(after[k], pines[k], k);
+  checkChange(pines, after, allowlist);
+});
+
 test("a cenote is a sinkhole pit; a spring is a spring", () => {
   const cenote = buildPointTags({}, { kind: "cave", level: "entry", name: "Dos Ojos", cave: "cenote" }, { isNew: true });
   assert.equal(cenote.natural, "sinkhole");

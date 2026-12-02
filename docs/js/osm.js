@@ -173,25 +173,43 @@ export async function positionOf(server, element) {
  */
 export async function findNearby(server, lat, lon) {
   if (server === "live") {
-    let status;
-    for (const url of OVERPASS_URLS) {
-      try {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ data: overpassQuery(lat, lon) }),
-          signal: AbortSignal.timeout(20000),
-        });
-        if (response.ok) return fromOverpass(await response.json());
-        status = `HTTP ${response.status}`;
-      } catch (err) {
-        status = err.message;
-      }
+    try {
+      return await findNearbyOverpass(lat, lon);
+    } catch (err) {
+      // Overpass is busy: ask the main API for a small box instead. That
+      // finds caves, springs, piers and lake shores near the pin, but not a
+      // lake whose shore is far from it.
+      const elements = await findNearbyApi(server, lat, lon);
+      elements.partial = err.message;
+      return elements;
     }
-    throw new Error(`the Overpass servers are busy (${status})`);
   }
+  return findNearbyApi(server, lat, lon);
+}
+
+async function findNearbyApi(server, lat, lon) {
   const box = bboxAround(lat, lon, 300).join(",");
   return fromApiMap(await (await api(server, `map.json?bbox=${box}`)).json());
+}
+
+/** Overpass finds everything the page wants, including a lake the pin is inside. */
+async function findNearbyOverpass(lat, lon) {
+  let status;
+  for (const url of OVERPASS_URLS) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ data: overpassQuery(lat, lon) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.ok) return fromOverpass(await response.json());
+      status = `HTTP ${response.status}`;
+    } catch (err) {
+      status = err.message;
+    }
+  }
+  throw new Error(`the Overpass servers are busy (${status})`);
 }
 
 /** Open a changeset, upload the change, close it, and return the changeset id and new ids. */
