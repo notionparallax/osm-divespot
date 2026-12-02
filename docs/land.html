@@ -11,12 +11,14 @@
 <body>
 <p id="msg">Finishing login…</p>
 <script>
-  if (window.opener) {
-    window.opener.postMessage({ type: "osm-divespot-auth", search: location.search }, location.origin);
-    window.close();
-  } else {
-    document.getElementById("msg").textContent = "Login finished. You can close this window and go back to OSM-divespot.";
-  }
+  // OpenStreetMap's login pages set Cross-Origin-Opener-Policy: same-origin,
+  // which cuts window.opener. A BroadcastChannel reaches the main page anyway,
+  // since both are on this site.
+  const reply = { type: "osm-divespot-auth", search: location.search };
+  try { new BroadcastChannel("osm-divespot-auth").postMessage(reply); } catch (e) { /* very old browser */ }
+  try { window.opener && window.opener.postMessage(reply, location.origin); } catch (e) { /* opener cut */ }
+  document.getElementById("msg").textContent = "Login finished. You can close this window and go back to OSM-divespot.";
+  setTimeout(() => window.close(), 300);
 </script>
 </body>
 </html>

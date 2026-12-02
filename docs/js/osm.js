@@ -11,6 +11,7 @@ import { changesetXml } from "./osmxml.js";
 
 const SCOPES = "read_prefs write_api write_notes";
 const tokenKey = server => `osm-divespot-token-${server}`;
+let cancelPendingLogin = null; // set while a login popup is waiting for its reply
 
 function storageGet(key) {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -71,19 +72,37 @@ export async function login(server) {
   });
   popup.location = `${s.web}/oauth2/authorize?${params}`;
 
+  // The reply arrives on a BroadcastChannel from land.html. OpenStreetMap's
+  // Cross-Origin-Opener-Policy cuts the link to the popup, so popup.closed
+  // can't be trusted; give up after ten minutes instead.
+  if (cancelPendingLogin) cancelPendingLogin();
   const code = await new Promise((resolve, reject) => {
-    const timer = setInterval(() => {
-      if (popup.closed) { cleanup(); reject(new Error("The login window was closed before logging in.")); }
-    }, 500);
-    function onMessage(event) {
-      if (event.origin !== location.origin || event.data?.type !== "osm-divespot-auth") return;
+    const channel = new BroadcastChannel("osm-divespot-auth");
+    cancelPendingLogin = () => {
       cleanup();
-      const back = new URLSearchParams(event.data.search);
-      if (back.get("state") !== state) reject(new Error("Login reply didn't match; please try again."));
-      else if (back.get("error")) reject(new Error(`Login refused: ${back.get("error_description") || back.get("error")}`));
+      const err = new Error("Replaced by a newer login attempt");
+      err.superseded = true;
+      reject(err);
+    };
+    const timer = setTimeout(() => { cleanup(); reject(new Error("Login timed out. Please try again.")); }, 10 * 60 * 1000);
+    function onReply(data, origin) {
+      if (origin !== location.origin || data?.type !== "osm-divespot-auth") return;
+      const back = new URLSearchParams(data.search);
+      if (back.get("state") !== state) return; // a reply to some other login attempt
+      cleanup();
+      if (back.get("error")) reject(new Error(`Login refused: ${back.get("error_description") || back.get("error")}`));
       else resolve(back.get("code"));
     }
-    function cleanup() { clearInterval(timer); window.removeEventListener("message", onMessage); }
+    const onChannel = event => onReply(event.data, location.origin);
+    const onMessage = event => onReply(event.data, event.origin);
+    function cleanup() {
+      cancelPendingLogin = null;
+      clearTimeout(timer);
+      channel.removeEventListener("message", onChannel);
+      channel.close();
+      window.removeEventListener("message", onMessage);
+    }
+    channel.addEventListener("message", onChannel);
     window.addEventListener("message", onMessage);
   });
 

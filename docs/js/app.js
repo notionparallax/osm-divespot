@@ -503,28 +503,43 @@ function renderReview() {
     : "<p>This saves to the development server, as a test. The real map won't change.</p>") + parts.join("");
   $("cs-comment").value = comment;
   $("review-error").textContent = "";
+  $("review-status").textContent = "";
   $("save").textContent = osm.savedToken(state.server) ? "Save" : "Log in and save";
   show("step-review");
 }
 
-async function ensureToken() {
-  let token = osm.savedToken(state.server);
-  if (!token) token = await osm.login(state.server);
-  try {
-    const name = await osm.whoAmI(state.server, token);
-    $("who").textContent = `Logged in as ${name}`;
-  } catch (err) {
-    if (err.status === 401) { osm.logout(state.server); token = await osm.login(state.server); }
-  }
-  return token;
-}
+let saving = false;
 
 $("save").onclick = async () => {
+  if (saving) return;
   const button = $("save");
-  button.disabled = true;
   $("review-error").textContent = "";
+  let token = osm.savedToken(state.server);
+  if (!token) {
+    // The button stays usable while the popup is open: clicking it again
+    // starts a fresh login, in case the popup was closed.
+    $("review-status").textContent = "Log in to OpenStreetMap in the popup window. If you closed it, click the button again.";
+    try {
+      token = await osm.login(state.server);
+    } catch (err) {
+      if (err.superseded) return;
+      $("review-status").textContent = "";
+      $("review-error").textContent = err.message;
+      return;
+    }
+    $("review-status").textContent = "";
+  }
+  saving = true;
+  button.disabled = true;
   try {
-    const token = await ensureToken();
+    try {
+      $("who").textContent = `Logged in as ${await osm.whoAmI(state.server, token)}`;
+    } catch (err) {
+      if (err.status === 401) {
+        osm.logout(state.server);
+        throw new Error("Your login has expired. Click the button again to log in.");
+      }
+    }
     button.textContent = "Saving…";
     const { create, modify } = state.plan;
     const changesetTags = { comment: $("cs-comment").value.trim() || "Dive site edit", source: "survey", hashtags: HASHTAG };
@@ -539,6 +554,7 @@ $("save").onclick = async () => {
   } catch (err) {
     $("review-error").textContent = err.message;
   } finally {
+    saving = false;
     button.disabled = false;
     if (!$("step-review").hidden) button.textContent = osm.savedToken(state.server) ? "Save" : "Log in and save";
   }
