@@ -63,6 +63,25 @@ test("a new cave entry point gets natural=cave_entrance; a cavern says so", () =
   assert.equal(tags["scuba_diving:type"], "cavern");
 });
 
+test("a cenote is a sinkhole pit; a spring is a spring", () => {
+  const cenote = buildPointTags({}, { kind: "cave", level: "entry", name: "Dos Ojos", cave: "cenote" }, { isNew: true });
+  assert.equal(cenote.natural, "sinkhole");
+  assert.equal(cenote.sinkhole, "pit");
+  assert.equal(cenote["scuba_diving:type"], undefined);
+  checkChange({}, cenote, allowlist);
+  const sinkhole = buildPointTags({}, { kind: "cave", level: "attraction", name: "Blue Hole", cave: "sinkhole" }, { isNew: true });
+  assert.equal(sinkhole.natural, "sinkhole");
+  assert.equal(sinkhole.sinkhole, undefined);
+  const spring = buildPointTags({}, { kind: "spring", level: "entry", name: "Ginnie Spring" }, { isNew: true });
+  assert.equal(spring.natural, "spring");
+  // An existing cenote mapped as water keeps natural=water.
+  const water = buildPointTags({ natural: "water", sport: "scuba_diving" }, { kind: "cave", cave: "cenote" });
+  assert.equal(water.natural, "water");
+  assert.equal(water.sinkhole, undefined);
+  assert.equal(guessKind({ natural: "sinkhole" }), "cave");
+  assert.equal(answersFromTags({ natural: "sinkhole" }).cave, "sinkhole");
+});
+
 test("confirming George H. Hastie touches only verified and check_date", () => {
   const after = buildPointTags(hastie.tags, {}, { confirmed: true, date: "2026-12-02" });
   checkChange(hastie.tags, after, allowlist);

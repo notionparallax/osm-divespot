@@ -216,7 +216,7 @@ function extractElements() {
 
 // ---- step 2: nearby ---------------------------------------------------------
 
-const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", spring: "Spring or sinkhole", pier: "Pier", pool: "Pool or sports centre" };
+const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", sinkhole: "Sinkhole or cenote", spring: "Spring", pier: "Pier", pool: "Pool or sports centre" };
 
 function renderNearby({ sites, features }) {
   $("add-new").textContent = sites.length || features.length
@@ -332,9 +332,9 @@ function pointFields(s) {
     <label class="field"><span>Reef made of</span>
       <select name="reef">${options([["", ""], ["coral", "Coral"], ["rock", "Rock"]], s.reef)}</select></label>
   </div>
-  <div class="kind-only" data-kinds="cave spring">
-    <label class="field"><span>Cave or cavern</span>
-      <select name="cave">${options([["", ""], ["cave", "Cave (beyond daylight)"], ["cavern", "Cavern (within daylight)"]], s.cave)}</select></label>
+  <div class="kind-only" data-kinds="cave">
+    <label class="field"><span>Which</span>
+      <select name="cave">${options([["", ""], ["cave", "Cave (beyond daylight)"], ["cavern", "Cavern (within daylight)"], ["cenote", "Cenote"], ["sinkhole", "Other sinkhole"]], s.cave)}</select></label>
   </div>
   <div class="kind-only" data-kinds="cave spring lake">
     <label class="field"><span>Access</span>

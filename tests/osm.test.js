@@ -41,6 +41,8 @@ test("dive site and feature tests", () => {
   assert.equal(isDiveSite({ "scuba_diving:divespot": "no", sport: "scuba_diving" }), false);
   assert.equal(featureKind({ natural: "water", water: "lake" }), "lake");
   assert.equal(featureKind({ man_made: "pier" }), "pier");
+  assert.equal(featureKind({ natural: "sinkhole", sinkhole: "pit" }), "sinkhole");
+  assert.equal(featureKind({ natural: "spring" }), "spring");
   assert.equal(featureKind({ highway: "residential" }), null);
 });
 

@@ -1,7 +1,7 @@
 # Tags OSM-divespot may add, change or remove. Everything else is read-only:
 # the page shows it and sends it back exactly as it was.
 # One regular expression per line, matched against the whole key.
-# Extra rules in tags.js: natural and historic may be added but never changed,
+# Extra rules in tags.js: natural, sinkhole and historic may be added but never changed,
 # verified may only be removed, and sport may only gain or lose scuba_diving.
 ^sport$
 ^name$
@@ -12,6 +12,7 @@
 ^wreck:(type|date_sunk)$
 ^wiki(pedia|data)$
 ^natural$
+^sinkhole$
 ^reef$
 ^(access|fee|operator|ele)$
 ^check_date$

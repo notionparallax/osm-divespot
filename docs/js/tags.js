@@ -8,8 +8,8 @@ export const KINDS = {
   wreck: "Wreck",
   reef: "Reef",
   wall: "Wall",
-  cave: "Cave or cavern",
-  spring: "Spring or cenote",
+  cave: "Cave, cavern, cenote or sinkhole",
+  spring: "Spring",
   lake: "Lake, quarry or flooded mine",
   beach: "Beach or shore",
   pool: "Pool",
@@ -91,8 +91,8 @@ export function guessKind(tags) {
   if (tags.historic === "wreck" || type.includes("wreck")) return "wreck";
   if (tags.natural === "reef" || type.includes("reef")) return "reef";
   if (type.includes("wall")) return "wall";
-  if (tags.natural === "cave_entrance" || type.includes("cave") || type.includes("cavern")) return "cave";
-  if (tags.natural === "spring" || tags.natural === "sinkhole") return "spring";
+  if (["cave_entrance", "sinkhole"].includes(tags.natural) || type.includes("cave") || type.includes("cavern")) return "cave";
+  if (tags.natural === "spring") return "spring";
   if (tags.natural === "water" || type.includes("quarry") || type.includes("lake")) return "lake";
   if (tags.natural === "beach") return "beach";
   if (["swimming_pool", "sports_centre"].includes(tags.leisure) || type.includes("pool")) return "pool";
@@ -122,7 +122,8 @@ export function answersFromTags(tags) {
     wreckYear: tags["wreck:date_sunk"] || "",
     wiki: tags.wikipedia || tags.wikidata || "",
     reef: tags.reef || "",
-    cave: type.includes("cavern") ? "cavern" : type.includes("cave") ? "cave" : "",
+    cave: type.includes("cavern") ? "cavern" : type.includes("cave") ? "cave"
+      : tags.natural === "sinkhole" ? "sinkhole" : "",
     access: tags.access || "",
     fee: tags.fee || "",
     operator: tags.operator || "",
@@ -182,11 +183,22 @@ export function buildPointTags(existing, a, { isNew = false, confirmed = false, 
   if (kind === "reef") { if (level === "attraction") addAbsent("natural", "reef"); addType("reef"); }
   if (kind === "wall") addType("wall");
   if (kind === "pool") addType("pool");
+  // Overhead sites: a cave or cavern is entered through a cave entrance; a
+  // cenote or other sinkhole is natural=sinkhole, and the wiki files cenotes
+  // under sinkhole=pit.
+  const overhead = which => {
+    if (which === "cenote" || which === "sinkhole") {
+      addAbsent("natural", "sinkhole");
+      if (which === "cenote" && t.natural === "sinkhole") addAbsent("sinkhole", "pit");
+    } else {
+      if (level === "entry") addAbsent("natural", "cave_entrance");
+      setCaveType(which);
+    }
+  };
   if (kind === "cave") {
-    if (level === "entry") addAbsent("natural", "cave_entrance");
-    setCaveType(a.cave || (splitList(existing["scuba_diving:type"]).includes("cavern") ? "cavern" : "cave"));
+    overhead(a.cave || answersFromTags(existing).cave || "cave");
   } else if (!kind && a.cave && guessKind(existing) === "cave") {
-    setCaveType(a.cave);
+    overhead(a.cave);
   }
   if (kind === "spring" && level === "entry") addAbsent("natural", "spring");
 
@@ -244,7 +256,7 @@ export function checkChange(before, after, allowlist) {
     if (before[key] === after[key]) continue;
     if (!isEditable(key, allowlist)) problems.push(`${key} is not on the allowlist`);
   }
-  for (const key of ["natural", "historic"]) {
+  for (const key of ["natural", "sinkhole", "historic"]) {
     if (before[key] !== undefined && before[key] !== after[key]) problems.push(`${key} may be added but not changed`);
   }
   if (after.verified !== undefined && after.verified !== before.verified) problems.push("verified may only be removed");

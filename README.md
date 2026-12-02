@@ -33,7 +33,7 @@ Depth is written only as `scuba_diving:maxdepth`, in unsigned metres. The bottom
 
 The page changes only the tags matched by [`docs/editable-tags.txt`](docs/editable-tags.txt), one regular expression per line. Every other tag is shown read-only and sent back unchanged. So nautical chart tags (`seamark:*`, `depth`), addresses and opening hours are never touched. The code adds a few rules a pattern can't express:
 
-- `natural` and `historic` may be added, but never changed;
+- `natural`, `sinkhole` and `historic` may be added, but never changed;
 - `verified` may only be removed (old imports say `verified=no, please check and del this tag`);
 - `sport` may only gain or lose `scuba_diving`, so `swimming;scuba_diving` stays intact.
 

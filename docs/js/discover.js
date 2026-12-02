@@ -30,7 +30,8 @@ export function featureKind(tags) {
   if (natural === "beach") return "beach";
   if (natural === "reef") return "reef";
   if (natural === "cave_entrance") return "cave";
-  if (natural === "spring" || natural === "sinkhole") return "spring";
+  if (natural === "sinkhole") return "sinkhole";
+  if (natural === "spring") return "spring";
   if (tags.man_made === "pier") return "pier";
   if (["swimming_pool", "sports_centre", "swimming_area"].includes(tags.leisure)) return "pool";
   return null;
