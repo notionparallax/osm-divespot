@@ -180,6 +180,7 @@ $("coords").addEventListener("keydown", e => { if (e.key === "Enter") $("use-coo
 $("check-nearby").onclick = async () => {
   show("step-nearby");
   $("nearby-status").textContent = "Looking for dive sites and mapped features near the pin…";
+  $("add-new").textContent = "Add a new dive site";
   $("nearby-sites").innerHTML = "";
   $("nearby-features").innerHTML = "";
   nearbyLayer.clearLayers();
@@ -218,6 +219,9 @@ function extractElements() {
 const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", spring: "Spring or sinkhole", pier: "Pier", pool: "Pool or sports centre" };
 
 function renderNearby({ sites, features }) {
+  $("add-new").textContent = sites.length || features.length
+    ? "None of these: add a new dive site"
+    : "Nothing nearby: add a new dive site";
   $("nearby-status").textContent = (sites.length || features.length
     ? "If one of these is the site, use it rather than adding a duplicate."
     : "Nothing mapped near the pin.") +
