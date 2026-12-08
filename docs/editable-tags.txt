@@ -14,6 +14,6 @@
 ^natural$
 ^sinkhole$
 ^reef$
-^(access|fee|operator|ele)$
+^(access|fee|reservation|website|operator|ele)$
 ^check_date$
 ^verified$

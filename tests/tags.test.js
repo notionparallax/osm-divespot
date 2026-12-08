@@ -5,14 +5,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseAllowlist, isEditable, normaliseDepth, parseWikiLink, answersFromTags, touchedAnswers,
-  buildPointTags, buildAreaTags, checkChange, diffTags, guessKind,
+  buildPointTags, buildAreaTags, checkChange, diffTags, guessKind, normaliseWebsite,
 } from "../docs/js/tags.js";
 
 const allowlist = parseAllowlist(readFileSync(new URL("../docs/editable-tags.txt", import.meta.url), "utf8"));
 const hastie = JSON.parse(readFileSync(new URL("./fixtures/george-h-hastie.json", import.meta.url), "utf8"));
 
 test("allowlist protects chart, depth and contact tags", () => {
-  for (const key of ["seamark:type", "seamark:wreck:category", "depth", "depth:source_quality", "website",
+  for (const key of ["seamark:type", "seamark:wreck:category", "depth", "depth:source_quality",
     "opening_hours", "addr:street", "surface", "wreck:cargo", "scuba_diving:depth:extra"]) {
     assert.equal(isEditable(key, allowlist), false, key);
   }
@@ -135,6 +135,28 @@ test("an area keeps its sport list and natural tag", () => {
   assert.equal(after.natural, "water");
   assert.equal(after.ele, "275");
   checkChange(lake, after, allowlist);
+});
+
+test("booking and website move out of the description into their own tags", () => {
+  const pines = { access: "permit", fee: "no", name: "Pines Cave", natural: "cave_entrance", sport: "scuba_diving",
+    description: "Divers must book via the CDAA website" };
+  const start = answersFromTags(pines);
+  const a = touchedAnswers(start, { ...start, reservation: "required", website: "cavedivers.com.au", description: "" });
+  const after = buildPointTags(pines, a);
+  assert.equal(after.reservation, "required");
+  assert.equal(after.website, "https://cavedivers.com.au");
+  assert.equal(after.description, undefined);
+  checkChange(pines, after, allowlist);
+  const lake = buildAreaTags({ natural: "water" }, { reservation: "recommended", website: "http://example.org/dive" });
+  assert.equal(lake.reservation, "recommended");
+  assert.equal(lake.website, "http://example.org/dive");
+});
+
+test("a website must be a web address", () => {
+  assert.equal(normaliseWebsite(""), "");
+  assert.equal(normaliseWebsite(" https://example.org/a?b=1 "), "https://example.org/a?b=1");
+  assert.throws(() => normaliseWebsite("call the shop"), /Website should be/);
+  assert.throws(() => normaliseWebsite("localhost"), /Website should be/);
 });
 
 test("checkChange refuses forbidden edits", () => {

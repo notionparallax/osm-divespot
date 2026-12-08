@@ -126,6 +126,8 @@ export function answersFromTags(tags) {
       : tags.natural === "sinkhole" ? "sinkhole" : "",
     access: tags.access || "",
     fee: tags.fee || "",
+    reservation: tags.reservation || "",
+    website: tags.website || "",
     operator: tags.operator || "",
     ele: tags.ele || "",
   };
@@ -225,16 +227,31 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   return t;
 }
 
-/** Access, fee, operator and elevation, shared by points and areas. */
+/** Access, fee, booking, website, operator and elevation, shared by points and areas. */
 function applyAreaAnswers(t, a) {
   if ("access" in a) setOrDelete(t, "access", a.access);
   if ("fee" in a) setOrDelete(t, "fee", a.fee);
+  if ("reservation" in a) setOrDelete(t, "reservation", a.reservation);
+  if ("website" in a) setOrDelete(t, "website", normaliseWebsite(a.website));
   if ("operator" in a) setOrDelete(t, "operator", a.operator.trim());
   if ("ele" in a) {
     const ele = String(a.ele).trim().replace(/\s*m$/i, "");
     if (ele && !/^-?\d+(\.\d+)?$/.test(ele)) throw new Error(`Elevation should be metres above sea level, not "${a.ele}"`);
     setOrDelete(t, "ele", ele === "" ? "" : String(Number(ele)));
   }
+}
+
+/** A web address for website=*: adds https:// when it's missing, refuses anything that isn't a link. */
+export function normaliseWebsite(text) {
+  const s = String(text ?? "").trim();
+  if (!s) return "";
+  const url = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  let parsed;
+  try { parsed = new URL(url); } catch { parsed = null; }
+  if (!parsed || /\s/.test(s) || !parsed.hostname.includes(".")) {
+    throw new Error(`Website should be a web address such as https://example.org, not "${s}"`);
+  }
+  return url;
 }
 
 /** Tags for an existing lake, beach, reef, pier or pool being marked as a dive area. */

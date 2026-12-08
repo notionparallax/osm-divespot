@@ -27,6 +27,8 @@ The page uses three levels, with existing keys:
 | Entry point, where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps`, `ladder` or `boat` |
 | Underwater feature, such as a wreck | `scuba_diving:divespot=attraction`, plus its own tags such as `historic=wreck` |
 
+Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings.
+
 Depth is written only as `scuba_diving:maxdepth`, in unsigned metres. The bottom is written as `scuba_diving:bottom_type`, a semicolon list of the words nautical charts use: `sand`, `mud`, `gravel`, `stones`, `rocky`, `coral`. That key is new. It follows a [2021 suggestion on the wiki talk page](https://wiki.openstreetmap.org/wiki/Talk:Tag:sport%3Dscuba_diving) that sand and rocks aren't dive "types".
 
 ### What the page may edit

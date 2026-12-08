@@ -364,9 +364,13 @@ function pointFields(s) {
       <select name="access">${options([["", ""], ["yes", "Open to all"], ["permit", "Permit needed"], ["customers", "Customers or guided only"], ["private", "Private"]], s.access)}</select></label>
     <label class="field"><span>Entry fee</span>
       <select name="fee">${options([["", ""], ["yes", "Yes"], ["no", "No"]], s.fee)}</select></label>
+    <label class="field"><span>Booking</span>
+      <select name="reservation">${options([["", ""], ["required", "Must book ahead"], ["recommended", "Booking recommended"], ["yes", "Can book ahead"], ["no", "No booking"]], s.reservation)}</select></label>
+    <label class="field"><span>Website</span>
+      <input type="text" inputmode="url" name="website" value="${esc(s.website)}" placeholder="Where divers find access rules, permits or bookings"></label>
   </div>
   <label class="field"><span>Description</span>
-    <textarea name="description" placeholder="Factual: what's there and how to get in. No adverts or reviews.">${esc(s.description)}</textarea></label>`;
+    <textarea name="description" placeholder="Factual: what's there and how to get in. Put access, fees, booking and websites in their own fields above. No adverts or reviews.">${esc(s.description)}</textarea></label>`;
 }
 
 function nameRow(lang = "", name = "") {
@@ -381,6 +385,10 @@ function areaFields(s) {
     <select name="access">${options([["", ""], ["yes", "Open to all"], ["permit", "Permit needed"], ["customers", "Customers only"], ["private", "Private"]], s.access)}</select></label>
   <label class="field"><span>Entry fee</span>
     <select name="fee">${options([["", ""], ["yes", "Yes"], ["no", "No"]], s.fee)}</select></label>
+  <label class="field"><span>Booking</span>
+    <select name="reservation">${options([["", ""], ["required", "Must book ahead"], ["recommended", "Booking recommended"], ["yes", "Can book ahead"], ["no", "No booking"]], s.reservation)}</select></label>
+  <label class="field"><span>Website</span>
+    <input type="text" inputmode="url" name="website" value="${esc(s.website)}" placeholder="Where divers find access rules, permits or bookings"></label>
   <label class="field"><span>Operator</span>
     <input type="text" name="operator" value="${esc(s.operator)}" placeholder="Who runs it, if anyone"></label>
   <label class="field"><span>Elevation of the water surface, metres above sea level</span>
@@ -452,7 +460,7 @@ function collect(scope) {
   const value = name => (visible(field(name)) ? field(name).value : start[name]);
   const checked = name => [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
   if (scope === "area") {
-    return { ...start, access: value("access"), fee: value("fee"), operator: value("operator"), ele: value("ele") };
+    return { ...start, access: value("access"), fee: value("fee"), reservation: value("reservation"), website: value("website"), operator: value("operator"), ele: value("ele") };
   }
   const names = Object.fromEntries(Object.keys(start.names).map(lang => [lang, ""]));
   for (const row of root.querySelectorAll(".name-row")) {
@@ -467,6 +475,7 @@ function collect(scope) {
     entry: checked("entry"), maxdepth: value("maxdepth"), bottom: checked("bottom"),
     description: value("description"), wreckType: value("wreckType"), wreckYear: value("wreckYear"),
     wiki: value("wiki"), reef: value("reef"), cave: value("cave"), access: value("access"), fee: value("fee"),
+    reservation: value("reservation"), website: value("website"),
   };
 }
 
