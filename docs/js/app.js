@@ -357,9 +357,9 @@ function pointFields(s) {
   </div>
   <div class="kind-only" data-kinds="cave">
     <label class="field"><span>Which</span>
-      <select name="cave">${options([["", ""], ["cave", "Cave (beyond daylight)"], ["cavern", "Cavern (within daylight)"], ["cenote", "Cenote"], ["sinkhole", "Other sinkhole"]], s.cave)}</select></label>
+      <select name="cave">${options([["", ""], ["cave", "Cave (beyond daylight)"], ["cavern", "Cavern (within daylight)"], ["cenote", "Cenote"], ["sinkhole", "Other sinkhole"], ["mine", "Mine tunnels (overhead)"]], s.cave)}</select></label>
   </div>
-  <div class="kind-only" data-kinds="cave spring lake mine">
+  <div class="kind-only" data-kinds="cave spring lake">
     <label class="field"><span>Access</span>
       <select name="access">${options([["", ""], ["yes", "Open to all"], ["permit", "Permit needed"], ["customers", "Customers or guided only"], ["private", "Private"]], s.access)}</select></label>
     <label class="field"><span>Entry fee</span>

@@ -8,10 +8,9 @@ export const KINDS = {
   wreck: "Wreck",
   reef: "Reef",
   wall: "Wall",
-  cave: "Cave, cavern, cenote or sinkhole",
+  cave: "Cave, cavern, cenote, sinkhole or mine tunnels",
   spring: "Spring",
-  lake: "Lake or quarry",
-  mine: "Flooded mine",
+  lake: "Lake, quarry or open-pit mine",
   beach: "Beach or shore",
   pool: "Pool",
   other: "Other",
@@ -114,9 +113,8 @@ export function guessKind(tags) {
   if (tags.historic === "wreck" || type.includes("wreck")) return "wreck";
   if (tags.natural === "reef" || type.includes("reef")) return "reef";
   if (type.includes("wall")) return "wall";
-  if (["cave_entrance", "sinkhole"].includes(tags.natural) || type.includes("cave") || type.includes("cavern")) return "cave";
+  if (["cave_entrance", "sinkhole"].includes(tags.natural) || ["cave", "cavern", "mine"].some(v => type.includes(v))) return "cave";
   if (tags.natural === "spring") return "spring";
-  if (type.includes("mine")) return "mine";
   if (tags.natural === "water" || type.includes("quarry") || type.includes("lake")) return "lake";
   if (tags.natural === "beach") return "beach";
   if (["swimming_pool", "sports_centre"].includes(tags.leisure) || type.includes("pool")) return "pool";
@@ -145,7 +143,7 @@ export function answersFromTags(tags) {
     wreckType: tags["wreck:type"] || "",
     wreckYear: tags["wreck:date_sunk"] || "",
     wiki: tags.wikipedia || tags.wikidata || "",
-    cave: type.includes("cavern") ? "cavern" : type.includes("cave") ? "cave"
+    cave: type.includes("mine") ? "mine" : type.includes("cavern") ? "cavern" : type.includes("cave") ? "cave"
       : tags.natural === "sinkhole" ? "sinkhole" : "",
     access: tags.access || "",
     fee: tags.fee || "",
@@ -212,7 +210,7 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   };
   const addType = value => { t["scuba_diving:type"] = addToList(t["scuba_diving:type"], value); };
   const setCaveType = value => {
-    const rest = splitList(t["scuba_diving:type"]).filter(v => v !== "cave" && v !== "cavern");
+    const rest = splitList(t["scuba_diving:type"]).filter(v => !["cave", "cavern", "mine"].includes(v));
     t["scuba_diving:type"] = [...rest, value].join(";");
   };
   if (kind === "wreck") { addAbsent("historic", "wreck"); addType("wreck"); }
@@ -221,7 +219,6 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   if (kind === "reef") addType("reef");
   if (kind === "wall") addType("wall");
   if (kind === "pool") addType("pool");
-  if (kind === "mine") addType("mine");
   // Overhead sites: a cave or cavern is entered through a cave entrance; a
   // cenote or other sinkhole is natural=sinkhole, and the wiki files cenotes
   // under sinkhole=pit.
@@ -229,6 +226,9 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
     if (which === "cenote" || which === "sinkhole") {
       addAbsent("natural", "sinkhole");
       if (which === "cenote" && t.natural === "sinkhole") addAbsent("sinkhole", "pit");
+    } else if (which === "mine") {
+      // Flooded mine tunnels are man-made: no natural=cave_entrance.
+      setCaveType("mine");
     } else {
       if (isEntry) addAbsent("natural", "cave_entrance");
       setCaveType(which);

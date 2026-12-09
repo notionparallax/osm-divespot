@@ -106,11 +106,16 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
     { isNew: true, around: [{ natural: "water", water: "sinkhole" }] });
   assert.equal(lake.natural, undefined);
   assert.equal(lake.waterway, "access_point");
-  // A flooded mine is entered below ground, so it isn't an access point either.
-  const mine = buildPointTags({}, { kind: "mine", level: "entry", name: "Blair Athol Mine", entry: ["shore"] }, { isNew: true });
+  // Flooded mine tunnels are an overhead site, entered below ground: no access point, no cave entrance.
+  const mine = buildPointTags({}, { kind: "cave", level: "entry", name: "Blair Athol Mine", entry: ["shore"], cave: "mine" }, { isNew: true });
   assert.equal(mine["scuba_diving:type"], "mine");
+  assert.equal(mine.natural, undefined);
   assert.equal(mine.waterway, undefined);
-  assert.equal(guessKind(mine), "mine");
+  assert.equal(guessKind(mine), "cave");
+  assert.equal(answersFromTags(mine).cave, "mine");
+  // A flooded open pit is open water, like a quarry: it is an access point.
+  const pit = buildPointTags({}, { kind: "lake", level: "entry", name: "Open pit", entry: ["shore"] }, { isNew: true });
+  assert.equal(pit.waterway, "access_point");
   // A cave whose entrance is mapped by an area around it still isn't one.
   const cavern = buildPointTags({}, { kind: "cave", level: "entry", name: "Cavern", entry: ["ladder"], cave: "cavern" },
     { isNew: true, around: [{ natural: "cave_entrance" }] });
