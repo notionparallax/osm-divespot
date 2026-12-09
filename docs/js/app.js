@@ -589,13 +589,26 @@ function renderReview() {
   $("review-error").textContent = "";
   $("review-status").textContent = "";
   $("save").textContent = osm.savedToken(state.server) ? "Save" : "Log in and save";
+  // Changesets say source=survey, so the diver must say they've been there.
+  // Ticking "I've dived here" on an existing site already says so.
+  const attested = state.mode === "existing" && $("confirmed").checked;
+  $("seen-it-field").hidden = attested;
+  $("seen-it").checked = attested;
+  syncSave();
   show("step-review");
 }
+
+/** Saving needs the diver to say they've been there; until then, a note is the way to send it. */
+function syncSave() {
+  $("save").disabled = saving || !$("seen-it").checked;
+  $("save").title = $("seen-it").checked ? "" : "Tick the box to say you've dived here, or leave a note instead";
+}
+$("seen-it").onchange = syncSave;
 
 let saving = false;
 
 $("save").onclick = async () => {
-  if (saving) return;
+  if (saving || !$("seen-it").checked) return;
   const button = $("save");
   $("review-error").textContent = "";
   let token = osm.savedToken(state.server);
@@ -639,7 +652,7 @@ $("save").onclick = async () => {
     $("review-error").textContent = err.message;
   } finally {
     saving = false;
-    button.disabled = false;
+    syncSave();
     if (!$("step-review").hidden) button.textContent = osm.savedToken(state.server) ? "Save" : "Log in and save";
   }
 };

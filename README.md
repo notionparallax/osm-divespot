@@ -15,7 +15,7 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
    - mark an existing lake, beach, reef, pier, slipway or pool as a dive area, and add an entry point;
    - add a new dive site.
 4. **Fill in the form.** The fields depend on the kind of site.
-5. **Review the exact tags,** then log in and save them as one changeset. Without an account, the diver can leave an OpenStreetMap note instead.
+5. **Review the exact tags,** then log in and save them as one changeset. Saving needs the diver to tick that they've dived the site or seen it themselves, and haven't copied it from a chart, guidebook or website, because every changeset says `source=survey`. Without that, or without an account, the diver can leave an OpenStreetMap note instead.
 
 ## Tagging
 
