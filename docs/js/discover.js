@@ -9,6 +9,12 @@ import { distanceMetres } from "./geo.js";
 export const SITE_RADIUS_M = 500;
 export const FEATURE_RADIUS_M = 150;
 
+/** Tags of the mapped areas the pin is inside, or null when the search couldn't tell. */
+export function areasAround(elements) {
+  if (!elements || elements.noAreas) return null;
+  return elements.filter(e => e.inside).map(e => e.tags);
+}
+
 const BUSINESS = { amenity: ["dive_centre", "dive_center"], shop: null, club: null };
 
 /** The same test the daily extract uses for "this is a dive site". */
@@ -33,18 +39,26 @@ export function featureKind(tags) {
   if (natural === "sinkhole") return "sinkhole";
   if (natural === "spring") return "spring";
   if (tags.man_made === "pier") return "pier";
+  if (tags.leisure === "slipway") return "slipway";
   if (["swimming_pool", "sports_centre", "swimming_area"].includes(tags.leisure)) return "pool";
   return null;
 }
 
-/** Normalise Overpass JSON (`out tags center`) to {type, id, tags, lat, lon}. */
+/**
+ * Normalise Overpass JSON (`out tags center`) to {type, id, tags, lat, lon}.
+ * The query first lists the areas the pin is inside as bare ids; those
+ * elements come back marked `inside: true`.
+ */
 export function fromOverpass(json) {
-  return (json.elements || []).map(e => ({
+  const elements = json.elements || [];
+  const inside = new Set(elements.filter(e => !e.tags && e.lat === undefined && !e.center).map(e => `${e.type}/${e.id}`));
+  return elements.map(e => ({
     type: e.type,
     id: e.id,
     tags: e.tags || {},
     lat: e.lat ?? e.center?.lat,
     lon: e.lon ?? e.center?.lon,
+    ...(inside.has(`${e.type}/${e.id}`) ? { inside: true } : {}),
   })).filter(e => Number.isFinite(e.lat) && Number.isFinite(e.lon));
 }
 
@@ -100,13 +114,14 @@ export function overpassQuery(lat, lon) {
   nwr(around:${SITE_RADIUS_M},${at})["sport"~"(^|;)scuba_diving(;|$)"];
   nwr(around:${FEATURE_RADIUS_M},${at})["natural"~"^(water|beach|reef|cave_entrance|spring|sinkhole)$"];
   nwr(around:${FEATURE_RADIUS_M},${at})["man_made"="pier"];
-  nwr(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_pool|sports_centre|swimming_area)$"];
+  nwr(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_pool|sports_centre|swimming_area|slipway)$"];
 )->.near;
 is_in(${at})->.inside;
 (
-  way(pivot.inside)["natural"~"^(water|beach|reef)$"];
-  rel(pivot.inside)["natural"~"^(water|beach|reef)$"];
+  way(pivot.inside)["natural"~"^(water|beach|reef|sinkhole)$"];
+  rel(pivot.inside)["natural"~"^(water|beach|reef|sinkhole)$"];
 )->.around;
+.around out ids;
 (.near; .around;);
 out tags center;`;
 }

@@ -9,23 +9,26 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 ## How it works
 
 1. **Place the pin.** Click the map at street level, paste coordinates, or arrive from a link that carries a position.
-2. **Check what's nearby.** The page lists dive sites within 500 m, and lakes, beaches, reefs, piers and pools at the pin.
+2. **Check what's nearby.** The page lists dive sites within 500 m, and lakes, beaches, reefs, piers, slipways and pools at the pin.
 3. **Choose one:**
    - confirm or correct an existing dive site;
-   - mark an existing lake, beach, reef, pier or pool as a dive area, and add an entry point;
+   - mark an existing lake, beach, reef, pier, slipway or pool as a dive area, and add an entry point;
    - add a new dive site.
 4. **Fill in the form.** The fields depend on the kind of site.
 5. **Review the exact tags,** then log in and save them as one changeset. Without an account, the diver can leave an OpenStreetMap note instead.
 
 ## Tagging
 
-The page uses three levels, with existing keys:
+The page uses these levels, with existing keys:
 
 | Level | Tagging |
 |---|---|
-| Dive area | The existing lake, beach or reef, plus `sport=scuba_diving` |
-| Entry point, where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps`, `ladder` or `boat` |
-| Underwater feature, such as a wreck | `scuba_diving:divespot=attraction`, plus its own tags such as `historic=wreck` |
+| Dive area | The existing lake, beach, reef, pier or slipway, plus `sport=scuba_diving` |
+| Dive site, where divers get in and dive in the same place, as on every boat dive | `scuba_diving:divespot=yes`, plus its own tags such as `historic=wreck` or `natural=reef` |
+| Entry point, a separate place where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps` or `ladder` |
+| Underwater feature, reached from a separate entry, such as the drums on a trail | `scuba_diving:divespot=attraction`, plus its own tags |
+
+A site whose only entry is `boat` is always `yes`: the boat stops over it. `reef=*` is written only alongside `natural=reef`. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
 
 Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings.
 

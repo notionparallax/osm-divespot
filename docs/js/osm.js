@@ -189,7 +189,10 @@ export async function findNearby(server, lat, lon) {
 
 async function findNearbyApi(server, lat, lon) {
   const box = bboxAround(lat, lon, 300).join(",");
-  return fromApiMap(await (await api(server, `map.json?bbox=${box}`)).json());
+  const elements = fromApiMap(await (await api(server, `map.json?bbox=${box}`)).json());
+  // The API can't say which areas enclose the pin.
+  elements.noAreas = true;
+  return elements;
 }
 
 /** Overpass finds everything the page wants, including a lake the pin is inside. */

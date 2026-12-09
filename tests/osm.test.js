@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changesetXml, osmChangeXml, escapeXml } from "../docs/js/osmxml.js";
-import { isDiveSite, featureKind, fromOverpass, fromApiMap, sortNearby, overpassQuery } from "../docs/js/discover.js";
+import { isDiveSite, featureKind, fromOverpass, fromApiMap, sortNearby, overpassQuery, areasAround } from "../docs/js/discover.js";
 import { distanceMetres, bboxAround } from "../docs/js/geo.js";
 
 test("XML escaping", () => {
@@ -43,7 +43,21 @@ test("dive site and feature tests", () => {
   assert.equal(featureKind({ man_made: "pier" }), "pier");
   assert.equal(featureKind({ natural: "sinkhole", sinkhole: "pit" }), "sinkhole");
   assert.equal(featureKind({ natural: "spring" }), "spring");
+  assert.equal(featureKind({ leisure: "slipway" }), "slipway");
   assert.equal(featureKind({ highway: "residential" }), null);
+});
+
+test("Overpass results mark the areas the pin is inside", () => {
+  const elements = fromOverpass({ elements: [
+    { type: "way", id: 7 },
+    { type: "way", id: 7, center: { lat: -37.9, lon: 140.4 }, tags: { natural: "water", water: "sinkhole" } },
+    { type: "way", id: 8, center: { lat: -37.9, lon: 140.4 }, tags: { natural: "beach" } },
+  ] });
+  assert.deepEqual(elements.map(e => [e.id, !!e.inside]), [[7, true], [8, false]]);
+  assert.deepEqual(areasAround(elements), [{ natural: "water", water: "sinkhole" }]);
+  const api = fromApiMap({ elements: [] });
+  api.noAreas = true;
+  assert.equal(areasAround(api), null);
 });
 
 test("nearby sorting splits, dedupes and limits by distance", () => {

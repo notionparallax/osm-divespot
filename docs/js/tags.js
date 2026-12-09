@@ -18,6 +18,25 @@ export const KINDS = {
 
 export const ENTRY_VALUES = ["shore", "boat", "pier", "steps", "ladder"];
 
+/**
+ * Values of scuba_diving:divespot the form offers. yes: divers get in where
+ * they dive, as on every boat dive. entry: a separate place where divers get
+ * in. attraction: something divers swim to from a separate entry.
+ */
+export const LEVELS = ["yes", "entry", "attraction"];
+
+/** True when the only way in is by boat: then the pin is both the entry and the site. */
+export const boatOnly = entries => entries.length === 1 && entries[0] === "boat";
+
+/**
+ * True when an area the pin is inside already maps this natural=* feature, so
+ * the point mustn't map it again: a lake tagged water=sinkhole is already the sinkhole.
+ */
+export function mappedAround(natural, around = []) {
+  return around.some(tags => tags.natural === natural ||
+    (natural === "sinkhole" && (tags.water === "sinkhole" || tags.sinkhole !== undefined)));
+}
+
 /** Form choices for the bottom, and the chart words each one writes. */
 export const BOTTOM_CHOICES = {
   sand: ["sand"],
@@ -111,7 +130,7 @@ export function answersFromTags(tags) {
   const divespot = tags["scuba_diving:divespot"];
   return {
     kind: guessKind(tags),
-    level: divespot === "entry" || divespot === "attraction" ? divespot : "",
+    level: LEVELS.includes(divespot) ? divespot : "",
     name: tags.name || "",
     names,
     entry: splitList(tags["scuba_diving:entry"]).filter(v => ENTRY_VALUES.includes(v)),
@@ -152,7 +171,7 @@ const setOrDelete = (tags, key, value) => {
  * dive site being corrected. `a` holds only the touched answers. Kind-specific
  * tags such as historic=wreck are added only where the key is absent.
  */
-export function buildPointTags(existing, a, { isNew = false, addSport = false, confirmed = false, date = today() } = {}) {
+export function buildPointTags(existing, a, { isNew = false, addSport = false, confirmed = false, date = today(), around = [] } = {}) {
   const t = { ...existing };
   // An existing site keeps its sport and divespot unless the diver changes
   // them; a new point, or a mapped cave that's becoming a dive site, gains them.
@@ -166,6 +185,11 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   }
   if ("description" in a) setOrDelete(t, "description", a.description.trim());
   if ("entry" in a) setOrDelete(t, "scuba_diving:entry", a.entry.join(";"));
+  // A boat dive is entered where it's dived, so it's the site itself.
+  if ((isNew || "level" in a || "entry" in a) && boatOnly(splitList(t["scuba_diving:entry"]))
+    && ["entry", "attraction"].includes(t["scuba_diving:divespot"])) {
+    t["scuba_diving:divespot"] = "yes";
+  }
   if ("maxdepth" in a) setOrDelete(t, "scuba_diving:maxdepth", a.maxdepth === "" ? "" : normaliseDepth(a.maxdepth));
   if ("bottom" in a) {
     // Each form choice writes its first chart word, e.g. "mud or silt" writes mud.
@@ -176,14 +200,20 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   // Kind-specific tags are written only when the diver chose the kind, or for a new point.
   const kind = a.kind || (isNew ? "other" : null);
   const level = t["scuba_diving:divespot"];
-  const addAbsent = (key, value) => { if (t[key] === undefined) t[key] = value; };
+  const isEntry = level === "entry" || level === "yes";
+  const isFeature = level === "attraction" || level === "yes";
+  const addAbsent = (key, value) => {
+    if (t[key] !== undefined) return;
+    if (key === "natural" && mappedAround(value, around)) return;
+    t[key] = value;
+  };
   const addType = value => { t["scuba_diving:type"] = addToList(t["scuba_diving:type"], value); };
   const setCaveType = value => {
     const rest = splitList(t["scuba_diving:type"]).filter(v => v !== "cave" && v !== "cavern");
     t["scuba_diving:type"] = [...rest, value].join(";");
   };
   if (kind === "wreck") { addAbsent("historic", "wreck"); addType("wreck"); }
-  if (kind === "reef") { if (level === "attraction") addAbsent("natural", "reef"); addType("reef"); }
+  if (kind === "reef") { if (isFeature) addAbsent("natural", "reef"); addType("reef"); }
   if (kind === "wall") addType("wall");
   if (kind === "pool") addType("pool");
   // Overhead sites: a cave or cavern is entered through a cave entrance; a
@@ -194,7 +224,7 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
       addAbsent("natural", "sinkhole");
       if (which === "cenote" && t.natural === "sinkhole") addAbsent("sinkhole", "pit");
     } else {
-      if (level === "entry") addAbsent("natural", "cave_entrance");
+      if (isEntry) addAbsent("natural", "cave_entrance");
       setCaveType(which);
     }
   };
@@ -203,7 +233,7 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   } else if (!kind && a.cave && guessKind(existing) === "cave") {
     overhead(a.cave);
   }
-  if (kind === "spring" && level === "entry") addAbsent("natural", "spring");
+  if (kind === "spring" && isEntry) addAbsent("natural", "spring");
 
   if ("wreckType" in a) setOrDelete(t, "wreck:type", a.wreckType);
   if ("wreckYear" in a) {
@@ -217,7 +247,8 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
     if (!a.wiki.trim()) { delete t.wikipedia; delete t.wikidata; }
     Object.assign(t, link);
   }
-  if ("reef" in a) setOrDelete(t, "reef", a.reef);
+  // reef=* only describes a natural=reef, so it isn't written on its own.
+  if ("reef" in a && (t.natural === "reef" || !a.reef)) setOrDelete(t, "reef", a.reef);
   applyAreaAnswers(t, a);
 
   if (confirmed) {

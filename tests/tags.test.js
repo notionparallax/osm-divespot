@@ -36,14 +36,14 @@ test("wiki links", () => {
   assert.throws(() => parseWikiLink("SS Yongala"));
 });
 
-test("a new wreck point gets the wreck tags", () => {
+test("a new wreck point gets the wreck tags, and a boat dive is the site itself", () => {
   const tags = buildPointTags({}, {
     kind: "wreck", level: "attraction", name: " SS Yongala ", entry: ["boat"], maxdepth: "28 m",
     bottom: ["sand", "mud"], wreckType: "ship", wreckYear: "1911", wiki: "en:SS Yongala",
   }, { isNew: true });
   assert.deepEqual(tags, {
     sport: "scuba_diving",
-    "scuba_diving:divespot": "attraction",
+    "scuba_diving:divespot": "yes",
     name: "SS Yongala",
     "scuba_diving:entry": "boat",
     "scuba_diving:maxdepth": "28",
@@ -61,6 +61,38 @@ test("a new cave entry point gets natural=cave_entrance; a cavern says so", () =
   const tags = buildPointTags({}, { kind: "cave", level: "entry", name: "Eagle's Nest", cave: "cavern" }, { isNew: true });
   assert.equal(tags.natural, "cave_entrance");
   assert.equal(tags["scuba_diving:type"], "cavern");
+});
+
+test("a boat reef is a natural=reef; reef=* is never written on its own", () => {
+  const boat = buildPointTags({}, { kind: "reef", level: "entry", name: "Cheese Bommie", entry: ["boat"], reef: "coral" }, { isNew: true });
+  assert.equal(boat["scuba_diving:divespot"], "yes");
+  assert.equal(boat.natural, "reef");
+  assert.equal(boat.reef, "coral");
+  checkChange({}, boat, allowlist);
+  const shore = buildPointTags({}, { kind: "reef", level: "entry", name: "Shark Point", entry: ["shore"], reef: "rock" }, { isNew: true });
+  assert.equal(shore["scuba_diving:divespot"], "entry");
+  assert.equal(shore.natural, undefined);
+  assert.equal(shore.reef, undefined);
+  // An existing entry-level site keeps its level until the diver touches level or entry.
+  const old = { sport: "scuba_diving", "scuba_diving:divespot": "entry", "scuba_diving:entry": "boat", name: "Old" };
+  assert.equal(buildPointTags(old, { maxdepth: "20" })["scuba_diving:divespot"], "entry");
+  assert.equal(buildPointTags(old, { level: "entry" })["scuba_diving:divespot"], "yes");
+  assert.equal(answersFromTags({ "scuba_diving:divespot": "yes" }).level, "yes");
+});
+
+test("a point inside a mapped sinkhole or reef doesn't map it again", () => {
+  const lake = { natural: "water", water: "sinkhole", sinkhole: "pit", name: "Little Blue Lake" };
+  const entry = buildPointTags({}, { kind: "cave", level: "entry", name: "Little Blue Lake", cave: "cenote" },
+    { isNew: true, around: [lake] });
+  assert.equal(entry.natural, undefined);
+  assert.equal(entry.sinkhole, undefined);
+  const reef = buildPointTags({}, { kind: "reef", level: "yes", name: "Bommie", entry: ["boat"] },
+    { isNew: true, around: [{ natural: "reef" }] });
+  assert.equal(reef.natural, undefined);
+  // A cave entrance inside a lake is a separate feature, so it's still added.
+  const cave = buildPointTags({}, { kind: "cave", level: "entry", name: "Lake cave", cave: "cave" },
+    { isNew: true, around: [{ natural: "water" }] });
+  assert.equal(cave.natural, "cave_entrance");
 });
 
 test("a mapped cave entrance becomes a dive site without losing its tags", () => {

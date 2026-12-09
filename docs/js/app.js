@@ -6,10 +6,10 @@
 import { SERVERS, DEFAULT_SERVER, EXTRACT_URL, HASHTAG } from "./config.js";
 import { parseCoords, formatCoords } from "./coords.js";
 import { formatDistance } from "./geo.js";
-import { sortNearby, featureKind, isDiveSite } from "./discover.js";
+import { sortNearby, featureKind, isDiveSite, areasAround } from "./discover.js";
 import {
   KINDS, ENTRY_VALUES, BOTTOM_CHOICES, BOTTOM_LABELS, parseAllowlist, isEditable,
-  answersFromTags, touchedAnswers, buildPointTags, buildAreaTags, checkChange, diffTags,
+  answersFromTags, touchedAnswers, buildPointTags, buildAreaTags, checkChange, diffTags, boatOnly,
 } from "./tags.js";
 import { osmChangeXml } from "./osmxml.js";
 import * as osm from "./osm.js";
@@ -30,6 +30,7 @@ const state = {
   start: {},          // form starting values, by scope
   arrivalName: "",
   plan: null,         // what the review step will save
+  around: null,       // tags of mapped areas the pin is inside, or null if unknown
 };
 
 // ---- small helpers ----------------------------------------------------------
@@ -184,6 +185,7 @@ $("check-nearby").onclick = async () => {
   $("nearby-sites").innerHTML = "";
   $("nearby-features").innerHTML = "";
   nearbyLayer.clearLayers();
+  state.around = null;
   const { lat, lon } = state.pin;
   setBusy(true);
   // On the live server, show dive sites from yesterday's extract straight away;
@@ -197,6 +199,7 @@ $("check-nearby").onclick = async () => {
   try {
     const elements = await osm.findNearby(state.server, lat, lon);
     if (!pinUnchanged(lat, lon)) return;
+    state.around = areasAround(elements);
     renderNearby(sortNearby([...elements, ...extract], lat, lon));
     if (elements.partial) {
       $("nearby-status").textContent += " The full search was busy, so this is a quick search of a few hundred metres: a large lake around the pin may be missing.";
@@ -228,7 +231,7 @@ function extractElements() {
 
 // ---- step 2: nearby ---------------------------------------------------------
 
-const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", sinkhole: "Sinkhole or cenote", spring: "Spring", pier: "Pier", pool: "Pool or sports centre" };
+const FEATURE_LABELS = { lake: "Lake or water", beach: "Beach", reef: "Reef", cave: "Cave entrance", sinkhole: "Sinkhole or cenote", spring: "Spring", pier: "Pier", slipway: "Slipway or boat ramp", pool: "Pool or sports centre" };
 
 function renderNearby({ sites, features }, { searching = false } = {}) {
   $("add-new").textContent = sites.length || features.length
@@ -245,9 +248,9 @@ function renderNearby({ sites, features }, { searching = false } = {}) {
     </div>`).join("");
   $("nearby-sites").innerHTML = sites.length ? `<h3>Dive sites within 500 m</h3>${siteCards}` : "";
   nearbyLayer.clearLayers();
-  // A cave entrance, sinkhole or spring mapped as a point is the dive site
-  // itself: add dive details to it. Anything bigger is a dive area.
-  const isPointSite = f => f.type === "node" && ["cave", "sinkhole", "spring"].includes(f.kind);
+  // A cave entrance, sinkhole, spring or slipway mapped as a point is the
+  // dive site itself: add dive details to it. Anything bigger is a dive area.
+  const isPointSite = f => f.type === "node" && ["cave", "sinkhole", "spring", "slipway"].includes(f.kind);
   const featureCards = features.map(f => `<div class="card">
       <div class="title">${esc(f.tags.name || FEATURE_LABELS[f.kind])}</div>
       <div class="muted">${esc(FEATURE_LABELS[f.kind])} · ${f.distance < 20 ? "at the pin" : `${formatDistance(f.distance)} away`} · <a href="${esc(elementUrl(f.type, f.id))}" target="_blank" rel="noopener">${esc(f.key)}</a></div>
@@ -327,8 +330,9 @@ function pointFields(s) {
   <label class="field"><span>Kind of site</span>
     <select name="kind">${options(Object.entries(KINDS), s.kind)}</select></label>
   <fieldset class="field"><legend>Where is the pin?</legend><div class="choices stacked">
-    ${radio("level", "entry", "Where divers go in: shore, pier or steps", s.level === "entry")}
-    ${radio("level", "attraction", "On the thing divers visit: a wreck, reef or feature", s.level === "attraction")}
+    ${radio("level", "yes", "Both: divers get in where they dive, as on a boat dive to a wreck or reef", s.level === "yes")}
+    ${radio("level", "entry", "Where divers go in, separate from what they visit: shore, pier or steps", s.level === "entry")}
+    ${radio("level", "attraction", "On something divers swim to from a separate entry: a wreck, reef or feature", s.level === "attraction")}
   </div></fieldset>
   <label class="field"><span>Name</span>
     <input type="text" name="name" value="${esc(s.name)}" placeholder="The name divers use locally"></label>
@@ -444,6 +448,15 @@ function renderDetails() {
   syncKind();
   const addName = form.querySelector("#add-name");
   if (addName) addName.onclick = () => form.querySelector("#name-rows").insertAdjacentHTML("beforeend", nameRow());
+  // A boat dive is entered where it's dived: pick "both" when boat is the only entry.
+  for (const scope of form.querySelectorAll("[data-scope=point]")) {
+    for (const box of scope.querySelectorAll("input[name=entry]")) {
+      box.addEventListener("change", () => {
+        const entries = [...scope.querySelectorAll("input[name=entry]:checked")].map(i => i.value);
+        if (boatOnly(entries)) scope.querySelector("input[name=level][value=yes]").checked = true;
+      });
+    }
+  }
   const addEntry = form.querySelector("#add-entry");
   if (addEntry) addEntry.onchange = () => { $("entry-fields").hidden = !addEntry.checked; };
   const problem = form.querySelector("#problem-note");
@@ -481,7 +494,7 @@ function collect(scope) {
 
 function validNewPoint(answers) {
   if (!answers.name?.trim()) throw new Error("A new dive site needs a name.");
-  if (!answers.level) throw new Error("Say where the pin is: where divers go in, or on the thing they visit.");
+  if (!answers.level) throw new Error("Say where the pin is: where divers go in, on the thing they visit, or both.");
   for (const lang of Object.keys(answers.names || {})) {
     if (!/^[a-z]{2,3}(-[A-Za-z]+)*$/.test(lang)) throw new Error(`"${lang}" isn't a language code. Use two or three letters, such as de or fr.`);
   }
@@ -492,12 +505,13 @@ function planChanges() {
   const pin = state.pin;
   const create = [];
   const modify = [];
+  const around = state.around || [];
   let comment;
   if (state.mode === "new") {
     const current = collect("point");
     validNewPoint(current);
     const a = touchedAnswers(answersFromTags({}), current);
-    create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, a, { isNew: true }) });
+    create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, a, { isNew: true, around }) });
     comment = `Add dive site ${current.name.trim()}`;
   } else if (state.mode === "existing") {
     const t = state.target;
@@ -507,11 +521,11 @@ function planChanges() {
     // A cave, sinkhole or spring that isn't a dive site yet becomes one.
     const becoming = !isDiveSite(t.tags);
     if (becoming) {
-      if (!current.level) throw new Error("Say where the pin is: where divers go in, or on the thing they visit.");
+      if (!current.level) throw new Error("Say where the pin is: where divers go in, on the thing they visit, or both.");
       a.kind = current.kind;
       a.level = current.level;
     }
-    const tags = buildPointTags(t.tags, a, { confirmed, addSport: becoming });
+    const tags = buildPointTags(t.tags, a, { confirmed, addSport: becoming, around });
     const moved = t.type === "node" && state.pinMoved;
     if (!moved && JSON.stringify(tags) === JSON.stringify(t.tags)) {
       throw new Error("Nothing has changed. Tick the box to confirm the site, or correct a field.");
@@ -530,12 +544,19 @@ function planChanges() {
       const current = collect("point");
       validNewPoint(current);
       const pa = touchedAnswers(state.start.point, current);
-      create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, pa, { isNew: true }) });
+      create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, pa, { isNew: true, around: [...around, ar.tags] }) });
       comment += ` and add entry point ${current.name.trim()}`;
     }
   }
   for (const e of [...create, ...modify]) checkChange(e.before, e.tags, state.allowlist);
-  return { create, modify, comment };
+  // Without the full search the page can't tell whether a lake or sinkhole around the pin already maps the feature.
+  const warnings = [];
+  const addsNatural = e => e.tags.natural !== undefined && e.tags.natural !== e.before.natural;
+  if (state.around === null && [...create, ...modify].some(addsNatural)) {
+    warnings.push("The full search didn't run, so the page couldn't check for a mapped lake or sinkhole around the pin. " +
+      "If one is there, it already maps this feature: go back and mark that area as a dive area instead.");
+  }
+  return { create, modify, comment, warnings };
 }
 
 $("to-review").onclick = () => {
@@ -557,8 +578,8 @@ function diffTable(before, after) {
 }
 
 function renderReview() {
-  const { create, modify, comment } = state.plan;
-  const parts = [];
+  const { create, modify, comment, warnings } = state.plan;
+  const parts = warnings.map(w => `<p class="warning">${esc(w)}</p>`);
   for (const e of modify) {
     const where = e.type === "node" && (e.lat !== state.target?.lat || e.lon !== state.target?.lon) && state.mode === "existing"
       ? ` (moved to ${formatCoords(e.lat, e.lon)})` : "";
