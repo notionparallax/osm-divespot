@@ -24,11 +24,11 @@ The page uses these levels, with existing keys:
 | Level | Tagging |
 |---|---|
 | Dive area | The existing lake, beach, reef, pier or slipway, plus `sport=scuba_diving` |
-| Dive site, where divers get in and dive in the same place, as on every boat dive | `scuba_diving:divespot=yes`, plus its own tags such as `historic=wreck` or `natural=reef` |
+| Dive site, where divers get in and dive in the same place, as on every boat dive | `scuba_diving:divespot=yes`, plus its own tags such as `historic=wreck` |
 | Entry point, a separate place where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps` or `ladder` |
 | Underwater feature, reached from a separate entry, such as the drums on a trail | `scuba_diving:divespot=attraction`, plus its own tags |
 
-A site whose only entry is `boat` is always `yes`: the boat stops over it. `reef=*` is written only alongside `natural=reef`. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
+A site whose only entry is `boat` is always `yes`: the boat stops over it. A reef dive is `scuba_diving:type=reef`, but the point never gets `natural=reef` or `reef=*`: a reef is almost always bigger than a dive site, so it belongs on the reef's own area. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
 
 Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings.
 

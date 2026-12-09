@@ -13,7 +13,6 @@
 ^wiki(pedia|data)$
 ^natural$
 ^sinkhole$
-^reef$
 ^(access|fee|reservation|website|operator|ele)$
 ^check_date$
 ^verified$

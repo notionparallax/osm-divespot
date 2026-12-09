@@ -355,10 +355,6 @@ function pointFields(s) {
     <label class="field"><span>Wikipedia or Wikidata</span>
       <input type="text" name="wiki" value="${esc(s.wiki)}" placeholder="en:SS Yongala, a Wikipedia URL, or Q123"></label>
   </div>
-  <div class="kind-only" data-kinds="reef">
-    <label class="field"><span>Reef made of</span>
-      <select name="reef">${options([["", ""], ["coral", "Coral"], ["rock", "Rock"]], s.reef)}</select></label>
-  </div>
   <div class="kind-only" data-kinds="cave">
     <label class="field"><span>Which</span>
       <select name="cave">${options([["", ""], ["cave", "Cave (beyond daylight)"], ["cavern", "Cavern (within daylight)"], ["cenote", "Cenote"], ["sinkhole", "Other sinkhole"]], s.cave)}</select></label>
@@ -487,7 +483,7 @@ function collect(scope) {
     kind: value("kind"), level, name: value("name"), names,
     entry: checked("entry"), maxdepth: value("maxdepth"), bottom: checked("bottom"),
     description: value("description"), wreckType: value("wreckType"), wreckYear: value("wreckYear"),
-    wiki: value("wiki"), reef: value("reef"), cave: value("cave"), access: value("access"), fee: value("fee"),
+    wiki: value("wiki"), cave: value("cave"), access: value("access"), fee: value("fee"),
     reservation: value("reservation"), website: value("website"),
   };
 }

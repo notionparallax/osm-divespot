@@ -63,16 +63,13 @@ test("a new cave entry point gets natural=cave_entrance; a cavern says so", () =
   assert.equal(tags["scuba_diving:type"], "cavern");
 });
 
-test("a boat reef is a natural=reef; reef=* is never written on its own", () => {
-  const boat = buildPointTags({}, { kind: "reef", level: "entry", name: "Cheese Bommie", entry: ["boat"], reef: "coral" }, { isNew: true });
+test("a boat reef is the site, but never claims to be the reef", () => {
+  const boat = buildPointTags({}, { kind: "reef", level: "entry", name: "Cheese Bommie", entry: ["boat"] }, { isNew: true });
   assert.equal(boat["scuba_diving:divespot"], "yes");
-  assert.equal(boat.natural, "reef");
-  assert.equal(boat.reef, "coral");
+  assert.equal(boat["scuba_diving:type"], "reef");
+  assert.equal(boat.natural, undefined);
+  assert.equal(boat.reef, undefined);
   checkChange({}, boat, allowlist);
-  const shore = buildPointTags({}, { kind: "reef", level: "entry", name: "Shark Point", entry: ["shore"], reef: "rock" }, { isNew: true });
-  assert.equal(shore["scuba_diving:divespot"], "entry");
-  assert.equal(shore.natural, undefined);
-  assert.equal(shore.reef, undefined);
   // An existing entry-level site keeps its level until the diver touches level or entry.
   const old = { sport: "scuba_diving", "scuba_diving:divespot": "entry", "scuba_diving:entry": "boat", name: "Old" };
   assert.equal(buildPointTags(old, { maxdepth: "20" })["scuba_diving:divespot"], "entry");
@@ -86,9 +83,6 @@ test("a point inside a mapped sinkhole or reef doesn't map it again", () => {
     { isNew: true, around: [lake] });
   assert.equal(entry.natural, undefined);
   assert.equal(entry.sinkhole, undefined);
-  const reef = buildPointTags({}, { kind: "reef", level: "yes", name: "Bommie", entry: ["boat"] },
-    { isNew: true, around: [{ natural: "reef" }] });
-  assert.equal(reef.natural, undefined);
   // A cave entrance inside a lake is a separate feature, so it's still added.
   const cave = buildPointTags({}, { kind: "cave", level: "entry", name: "Lake cave", cave: "cave" },
     { isNew: true, around: [{ natural: "water" }] });

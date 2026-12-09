@@ -140,7 +140,6 @@ export function answersFromTags(tags) {
     wreckType: tags["wreck:type"] || "",
     wreckYear: tags["wreck:date_sunk"] || "",
     wiki: tags.wikipedia || tags.wikidata || "",
-    reef: tags.reef || "",
     cave: type.includes("cavern") ? "cavern" : type.includes("cave") ? "cave"
       : tags.natural === "sinkhole" ? "sinkhole" : "",
     access: tags.access || "",
@@ -201,7 +200,6 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   const kind = a.kind || (isNew ? "other" : null);
   const level = t["scuba_diving:divespot"];
   const isEntry = level === "entry" || level === "yes";
-  const isFeature = level === "attraction" || level === "yes";
   const addAbsent = (key, value) => {
     if (t[key] !== undefined) return;
     if (key === "natural" && mappedAround(value, around)) return;
@@ -213,7 +211,9 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
     t["scuba_diving:type"] = [...rest, value].join(";");
   };
   if (kind === "wreck") { addAbsent("historic", "wreck"); addType("wreck"); }
-  if (kind === "reef") { if (isFeature) addAbsent("natural", "reef"); addType("reef"); }
+  // A reef is almost always bigger than a dive site, so a point never claims
+  // to be one: natural=reef belongs on the reef's own area.
+  if (kind === "reef") addType("reef");
   if (kind === "wall") addType("wall");
   if (kind === "pool") addType("pool");
   // Overhead sites: a cave or cavern is entered through a cave entrance; a
@@ -247,8 +247,6 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
     if (!a.wiki.trim()) { delete t.wikipedia; delete t.wikidata; }
     Object.assign(t, link);
   }
-  // reef=* only describes a natural=reef, so it isn't written on its own.
-  if ("reef" in a && (t.natural === "reef" || !a.reef)) setOrDelete(t, "reef", a.reef);
   applyAreaAnswers(t, a);
 
   if (confirmed) {
