@@ -89,6 +89,32 @@ test("a point inside a mapped sinkhole or reef doesn't map it again", () => {
   assert.equal(cave.natural, "cave_entrance");
 });
 
+test("a shore or pier entry is a waterway=access_point; caves, springs and boats aren't", () => {
+  const pier = buildPointTags({}, { kind: "other", level: "entry", name: "Rye pier", entry: ["pier", "steps"] }, { isNew: true });
+  assert.equal(pier.waterway, "access_point");
+  checkChange({}, pier, allowlist);
+  const cave = buildPointTags({}, { kind: "cave", level: "entry", name: "Nettlebed", entry: ["ladder"], cave: "cave" }, { isNew: true });
+  assert.equal(cave.waterway, undefined);
+  const spring = buildPointTags({}, { kind: "spring", level: "entry", name: "Ginnie", entry: ["steps"] }, { isNew: true });
+  assert.equal(spring.waterway, undefined);
+  const boat = buildPointTags({}, { kind: "wreck", level: "entry", name: "Wreck", entry: ["boat"] }, { isNew: true });
+  assert.equal(boat.waterway, undefined);
+  const feature = buildPointTags({}, { kind: "wreck", level: "attraction", name: "Drum", entry: ["shore"] }, { isNew: true });
+  assert.equal(feature.waterway, undefined);
+  // A pier into a lake that already maps the sinkhole is an access point, not a sinkhole.
+  const lake = buildPointTags({}, { kind: "cave", level: "entry", name: "Little Blue Lake", entry: ["pier", "ladder"], cave: "cenote" },
+    { isNew: true, around: [{ natural: "water", water: "sinkhole" }] });
+  assert.equal(lake.natural, undefined);
+  assert.equal(lake.waterway, "access_point");
+  // A slipway is already the way in; a way isn't a point; an existing waterway is never changed.
+  assert.equal(buildPointTags({ leisure: "slipway" }, { level: "entry", entry: ["shore"] }).waterway, undefined);
+  assert.equal(buildPointTags({}, { level: "entry", entry: ["shore"] }, { isNode: false }).waterway, undefined);
+  assert.equal(buildPointTags({ waterway: "canal" }, { level: "entry", entry: ["shore"] }).waterway, "canal");
+  assert.throws(() => checkChange({ waterway: "canal" }, { waterway: "access_point" }, allowlist), /waterway may be added/);
+  // An untouched existing entry isn't changed.
+  assert.equal(buildPointTags({ "scuba_diving:divespot": "entry", "scuba_diving:entry": "shore" }, { maxdepth: "5" }).waterway, undefined);
+});
+
 test("a mapped cave entrance becomes a dive site without losing its tags", () => {
   const pines = { access: "permit", description: "Public can view cave entrance, divers require licence and permit",
     fee: "no", name: "Pines Cave", natural: "cave_entrance", sinkhole: "pit" };

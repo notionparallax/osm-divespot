@@ -25,6 +25,9 @@ export const ENTRY_VALUES = ["shore", "boat", "pier", "steps", "ladder"];
  */
 export const LEVELS = ["yes", "entry", "attraction"];
 
+/** Entries from land or a structure, which make a point a waterway=access_point. */
+export const ACCESS_POINT_ENTRIES = ["shore", "pier", "steps", "ladder"];
+
 /** True when the only way in is by boat: then the pin is both the entry and the site. */
 export const boatOnly = entries => entries.length === 1 && entries[0] === "boat";
 
@@ -170,7 +173,7 @@ const setOrDelete = (tags, key, value) => {
  * dive site being corrected. `a` holds only the touched answers. Kind-specific
  * tags such as historic=wreck are added only where the key is absent.
  */
-export function buildPointTags(existing, a, { isNew = false, addSport = false, confirmed = false, date = today(), around = [] } = {}) {
+export function buildPointTags(existing, a, { isNew = false, addSport = false, confirmed = false, date = today(), around = [], isNode = true } = {}) {
   const t = { ...existing };
   // An existing site keeps its sport and divespot unless the diver changes
   // them; a new point, or a mapped cave that's becoming a dive site, gains them.
@@ -249,6 +252,17 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   }
   applyAreaAnswers(t, a);
 
+  // A separate entry from land or a structure is where divers get into the
+  // water: waterway=access_point. Not on a point that is itself a cave
+  // entrance, sinkhole or spring, which is the way in already; not for a boat
+  // dive, which is yes; and not on a way, such as a pier drawn as an area.
+  const touchedEntry = isNew || "level" in a || "entry" in a || "kind" in a;
+  const viaFeature = ["cave_entrance", "sinkhole", "spring"].includes(t.natural);
+  if (touchedEntry && isNode && level === "entry" && !viaFeature && t.leisure !== "slipway"
+    && splitList(t["scuba_diving:entry"]).some(v => ACCESS_POINT_ENTRIES.includes(v))) {
+    addAbsent("waterway", "access_point");
+  }
+
   if (confirmed) {
     if ((t.verified || "").toLowerCase().startsWith("no")) delete t.verified;
     t.check_date = date;
@@ -303,7 +317,7 @@ export function checkChange(before, after, allowlist) {
     if (before[key] === after[key]) continue;
     if (!isEditable(key, allowlist)) problems.push(`${key} is not on the allowlist`);
   }
-  for (const key of ["natural", "sinkhole", "historic"]) {
+  for (const key of ["natural", "sinkhole", "historic", "waterway"]) {
     if (before[key] !== undefined && before[key] !== after[key]) problems.push(`${key} may be added but not changed`);
   }
   if (after.verified !== undefined && after.verified !== before.verified) problems.push("verified may only be removed");

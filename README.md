@@ -25,10 +25,10 @@ The page uses these levels, with existing keys:
 |---|---|
 | Dive area | The existing lake, beach, reef, pier or slipway, plus `sport=scuba_diving` |
 | Dive site, where divers get in and dive in the same place, as on every boat dive | `scuba_diving:divespot=yes`, plus its own tags such as `historic=wreck` |
-| Entry point, a separate place where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps` or `ladder` |
+| Entry point, a separate place where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps` or `ladder`, and `waterway=access_point` |
 | Underwater feature, reached from a separate entry, such as the drums on a trail | `scuba_diving:divespot=attraction`, plus its own tags |
 
-A site whose only entry is `boat` is always `yes`: the boat stops over it. A reef dive is `scuba_diving:type=reef`, but the point never gets `natural=reef` or `reef=*`: a reef is almost always bigger than a dive site, so it belongs on the reef's own area. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
+A site whose only entry is `boat` is always `yes`: the boat stops over it. An entry point reached from shore, a pier, steps or a ladder is also `waterway=access_point`, so put the pin where divers get into the water. Caves, sinkholes and springs don't get it, because the feature itself is the way in, and neither does a slipway, which is already one. A reef dive is `scuba_diving:type=reef`, but the point never gets `natural=reef` or `reef=*`: a reef is almost always bigger than a dive site, so it belongs on the reef's own area. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
 
 Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings.
 
@@ -38,7 +38,7 @@ Depth is written only as `scuba_diving:maxdepth`, in unsigned metres. The bottom
 
 The page changes only the tags matched by [`docs/editable-tags.txt`](docs/editable-tags.txt), one regular expression per line. Every other tag is shown read-only and sent back unchanged. So nautical chart tags (`seamark:*`, `depth`), addresses and opening hours are never touched. The code adds a few rules a pattern can't express:
 
-- `natural`, `sinkhole` and `historic` may be added, but never changed;
+- `natural`, `sinkhole`, `historic` and `waterway` may be added, but never changed;
 - `verified` may only be removed (old imports say `verified=no, please check and del this tag`);
 - `sport` may only gain or lose `scuba_diving`, so `swimming;scuba_diving` stays intact.
 

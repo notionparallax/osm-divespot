@@ -331,7 +331,7 @@ function pointFields(s) {
     <select name="kind">${options(Object.entries(KINDS), s.kind)}</select></label>
   <fieldset class="field"><legend>Where is the pin?</legend><div class="choices stacked">
     ${radio("level", "yes", "Both: divers get in where they dive, as on a boat dive to a wreck or reef", s.level === "yes")}
-    ${radio("level", "entry", "Where divers go in, separate from what they visit: shore, pier or steps", s.level === "entry")}
+    ${radio("level", "entry", "Where divers go in, separate from what they visit: shore, pier or steps. Put the pin where they get into the water.", s.level === "entry")}
     ${radio("level", "attraction", "On something divers swim to from a separate entry: a wreck, reef or feature", s.level === "attraction")}
   </div></fieldset>
   <label class="field"><span>Name</span>
@@ -521,7 +521,7 @@ function planChanges() {
       a.kind = current.kind;
       a.level = current.level;
     }
-    const tags = buildPointTags(t.tags, a, { confirmed, addSport: becoming, around });
+    const tags = buildPointTags(t.tags, a, { confirmed, addSport: becoming, around, isNode: t.type === "node" });
     const moved = t.type === "node" && state.pinMoved;
     if (!moved && JSON.stringify(tags) === JSON.stringify(t.tags)) {
       throw new Error("Nothing has changed. Tick the box to confirm the site, or correct a field.");
