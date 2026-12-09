@@ -10,7 +10,8 @@ export const KINDS = {
   wall: "Wall",
   cave: "Cave, cavern, cenote or sinkhole",
   spring: "Spring",
-  lake: "Lake, quarry or flooded mine",
+  lake: "Lake or quarry",
+  mine: "Flooded mine",
   beach: "Beach or shore",
   pool: "Pool",
   other: "Other",
@@ -115,6 +116,7 @@ export function guessKind(tags) {
   if (type.includes("wall")) return "wall";
   if (["cave_entrance", "sinkhole"].includes(tags.natural) || type.includes("cave") || type.includes("cavern")) return "cave";
   if (tags.natural === "spring") return "spring";
+  if (type.includes("mine")) return "mine";
   if (tags.natural === "water" || type.includes("quarry") || type.includes("lake")) return "lake";
   if (tags.natural === "beach") return "beach";
   if (["swimming_pool", "sports_centre"].includes(tags.leisure) || type.includes("pool")) return "pool";
@@ -219,6 +221,7 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   if (kind === "reef") addType("reef");
   if (kind === "wall") addType("wall");
   if (kind === "pool") addType("pool");
+  if (kind === "mine") addType("mine");
   // Overhead sites: a cave or cavern is entered through a cave entrance; a
   // cenote or other sinkhole is natural=sinkhole, and the wiki files cenotes
   // under sinkhole=pit.
@@ -253,11 +256,13 @@ export function buildPointTags(existing, a, { isNew = false, addSport = false, c
   applyAreaAnswers(t, a);
 
   // A separate entry from land or a structure is where divers get into the
-  // water: waterway=access_point. Not on a point that is itself a cave
-  // entrance, sinkhole or spring, which is the way in already; not for a boat
-  // dive, which is yes; and not on a way, such as a pier drawn as an area.
+  // water: waterway=access_point. Not where the water is below ground, in a
+  // cave, cavern or mine, since the point marks the entrance and not the
+  // waterline; not on a sinkhole or spring, which is the way in already; not
+  // for a boat dive, which is yes; and not on a way, such as a pier drawn as an area.
   const touchedEntry = isNew || "level" in a || "entry" in a || "kind" in a;
-  const viaFeature = ["cave_entrance", "sinkhole", "spring"].includes(t.natural);
+  const underground = splitList(t["scuba_diving:type"]).some(v => ["cave", "cavern", "mine"].includes(v));
+  const viaFeature = underground || ["cave_entrance", "sinkhole", "spring"].includes(t.natural);
   if (touchedEntry && isNode && level === "entry" && !viaFeature && t.leisure !== "slipway"
     && splitList(t["scuba_diving:entry"]).some(v => ACCESS_POINT_ENTRIES.includes(v))) {
     addAbsent("waterway", "access_point");
