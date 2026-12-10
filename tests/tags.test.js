@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseAllowlist, isEditable, normaliseDepth, parseWikiLink, answersFromTags, touchedAnswers,
-  buildPointTags, buildAreaTags, checkChange, diffTags, guessKind, normaliseWebsite,
+  buildPointTags, buildAreaTags, checkChange, diffTags, guessKind, normaliseWebsite, parseDiveDate, today,
 } from "../docs/js/tags.js";
 
 const allowlist = parseAllowlist(readFileSync(new URL("../docs/editable-tags.txt", import.meta.url), "utf8"));
@@ -27,6 +27,20 @@ test("depth is unsigned metres", () => {
   assert.equal(normaliseDepth("45.50 m"), "45.5");
   assert.equal(normaliseDepth("18m"), "18");
   for (const bad of ["-40", "abc", "5-30", "0", "900"]) assert.throws(() => normaliseDepth(bad), bad);
+});
+
+test("the dive date is a past day, from a date or a dive log's date and time", () => {
+  assert.equal(parseDiveDate("2026-11-30", "2026-12-10"), "2026-11-30");
+  assert.equal(parseDiveDate("2026-11-30T09:15:00+11:00", "2026-12-10"), "2026-11-30");
+  for (const bad of ["30/11/2026", "2026-02-30", "", "2026-12-11"]) {
+    assert.throws(() => parseDiveDate(bad, "2026-12-10"), bad);
+  }
+  assert.equal(today(new Date(2026, 0, 5, 8, 30)), "2026-01-05");
+});
+
+test("a new point records the day of the dive as check_date", () => {
+  const tags = buildPointTags({}, { level: "yes", name: "Shark Point" }, { isNew: true, confirmed: true, date: "2026-11-30" });
+  assert.equal(tags.check_date, "2026-11-30");
 });
 
 test("wiki links", () => {

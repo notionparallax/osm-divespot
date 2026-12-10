@@ -10,6 +10,7 @@ import { sortNearby, featureKind, isDiveSite, areasAround } from "./discover.js"
 import {
   KINDS, ENTRY_VALUES, BOTTOM_CHOICES, BOTTOM_LABELS, parseAllowlist, isEditable,
   answersFromTags, touchedAnswers, buildPointTags, buildAreaTags, checkChange, diffTags, boatOnly,
+  today, parseDiveDate,
 } from "./tags.js";
 import { osmChangeXml } from "./osmxml.js";
 import * as osm from "./osm.js";
@@ -28,7 +29,9 @@ const state = {
   target: null,       // existing dive site element, fresh from the API
   area: null,         // existing area element, fresh from the API
   start: {},          // form starting values, by scope
-  arrivalName: "",
+  arrivalName: "",    // from a dive log's link: ?name=
+  arrivalDepth: "",   // ?depth= or ?maxdepth=
+  arrivalDate: "",    // ?date=, the day of the dive
   plan: null,         // what the review step will save
   around: null,       // tags of mapped areas the pin is inside, or null if unknown
 };
@@ -404,10 +407,14 @@ function readOnlyTable(tags) {
 function renderDetails() {
   const form = $("details-form");
   let html = "";
+  // The day of the dive becomes check_date: when someone last saw the site.
+  const divedOn = note => `<label class="field"><span>When you dived it${note}</span>
+    <input type="date" id="dived-on" value="${esc(state.arrivalDate || today())}" max="${today()}"></label>`;
   if (state.mode === "new") {
     $("details-title").textContent = "3. About the new dive site";
     state.start.point = answersFromTags({});
-    html = `<div data-scope="point">${pointFields({ ...state.start.point, name: state.arrivalName })}</div>`;
+    html = divedOn("") +
+      `<div data-scope="point">${pointFields({ ...state.start.point, name: state.arrivalName, maxdepth: state.arrivalDepth })}</div>`;
   } else if (state.mode === "existing") {
     const t = state.target;
     $("details-title").textContent = `3. ${displayName(t.tags)}`;
@@ -416,7 +423,8 @@ function renderDetails() {
       `<p class="muted"><a href="${esc(elementUrl(t.type, t.id))}" target="_blank" rel="noopener">${esc(`${t.type}/${t.id}`)}</a>, version ${t.version}.
       ${t.type === "node" ? "Drag the pin if the position is wrong." : "Its position can't be moved here."}</p>
       <label class="field"><input type="checkbox" id="confirmed"> I've dived here, and the position, name and kind are right</label>
-      <div data-scope="point">${pointFields(state.start.point)}</div>
+      ${divedOn(", saved if you tick the box above")}
+      <div data-scope="point">${pointFields({ ...state.start.point, maxdepth: state.start.point.maxdepth || state.arrivalDepth })}</div>
       <h3>All tags on this element now</h3>${readOnlyTable(t.tags)}
       <div class="note-box"><p class="muted">Can't find it, or it isn't a dive site? Don't delete it: leave a note for local mappers.</p>
       <textarea id="problem-text" placeholder="What's wrong, for example: no dive site here, the entry is 200 m north"></textarea>
@@ -429,7 +437,7 @@ function renderDetails() {
     html = `<p class="muted">Adds sport=scuba_diving to <a href="${esc(elementUrl(a.type, a.id))}" target="_blank" rel="noopener">${esc(`${a.type}/${a.id}`)}</a>. Its other tags stay as they are.</p>
       <div data-scope="area">${areaFields(state.start.area)}</div>
       <label class="field"><input type="checkbox" id="add-entry" checked> Also add an entry point at the pin</label>
-      <div id="entry-fields"><h3>The entry point</h3><div data-scope="point">${pointFields({ ...state.start.point, level: "entry" })}</div></div>
+      <div id="entry-fields"><h3>The entry point</h3>${divedOn("")}<div data-scope="point">${pointFields({ ...state.start.point, level: "entry" })}</div></div>
       <h3>All tags on this area now</h3>${readOnlyTable(a.tags)}`;
   }
   form.innerHTML = html;
@@ -502,12 +510,13 @@ function planChanges() {
   const create = [];
   const modify = [];
   const around = state.around || [];
+  const divedOn = () => parseDiveDate($("dived-on").value);
   let comment;
   if (state.mode === "new") {
     const current = collect("point");
     validNewPoint(current);
     const a = touchedAnswers(answersFromTags({}), current);
-    create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, a, { isNew: true, around }) });
+    create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, a, { isNew: true, around, confirmed: true, date: divedOn() }) });
     comment = `Add dive site ${current.name.trim()}`;
   } else if (state.mode === "existing") {
     const t = state.target;
@@ -521,7 +530,7 @@ function planChanges() {
       a.kind = current.kind;
       a.level = current.level;
     }
-    const tags = buildPointTags(t.tags, a, { confirmed, addSport: becoming, around, isNode: t.type === "node" });
+    const tags = buildPointTags(t.tags, a, { confirmed, date: confirmed ? divedOn() : undefined, addSport: becoming, around, isNode: t.type === "node" });
     const moved = t.type === "node" && state.pinMoved;
     if (!moved && JSON.stringify(tags) === JSON.stringify(t.tags)) {
       throw new Error("Nothing has changed. Tick the box to confirm the site, or correct a field.");
@@ -540,7 +549,7 @@ function planChanges() {
       const current = collect("point");
       validNewPoint(current);
       const pa = touchedAnswers(state.start.point, current);
-      create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, pa, { isNew: true, around: [...around, ar.tags] }) });
+      create.push({ id: -1, lat: pin.lat, lon: pin.lon, before: {}, tags: buildPointTags({}, pa, { isNew: true, around: [...around, ar.tags], confirmed: true, date: divedOn() }) });
       comment += ` and add entry point ${current.name.trim()}`;
     }
   }
@@ -733,6 +742,13 @@ async function start() {
   state.extractReady = loadExtract();
   const params = new URLSearchParams(location.search);
   const ref = params.get("osm");
+  // A dive log can pass the dive's depth and date; the diver can change either.
+  state.arrivalDepth = params.get("maxdepth") || params.get("depth") || "";
+  try {
+    if (params.get("date")) state.arrivalDate = parseDiveDate(params.get("date"));
+  } catch {
+    // An unreadable or future date falls back to today.
+  }
   if (ref && /^(node|way|relation)\/\d+$/.test(ref)) {
     const [type, id] = ref.split("/");
     selectExisting(type, id);

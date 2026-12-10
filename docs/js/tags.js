@@ -102,9 +102,26 @@ export function parseWikiLink(input) {
   throw new Error(`Wikipedia link should look like "en:SS Yongala" or a Wikipedia URL, not "${input}"`);
 }
 
-/** Today's date as YYYY-MM-DD, for check_date. */
+/** Today's local date as YYYY-MM-DD, for check_date: in Sydney at 9am, UTC is still yesterday. */
 export function today(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  const pad = n => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * The day a diver was at a site, as YYYY-MM-DD for check_date. Takes a date or
+ * a dive log's date and time ("2026-11-30T09:15"); a date after `now` is refused.
+ */
+export function parseDiveDate(input, now = today()) {
+  const text = String(input ?? "").trim();
+  const m = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+  const day = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (!m || day.getUTCMonth() !== +m[2] - 1 || day.getUTCDate() !== +m[3]) {
+    throw new Error(`The dive date should look like 2026-11-30, not "${text}"`);
+  }
+  const date = `${m[1]}-${m[2]}-${m[3]}`;
+  if (date > now) throw new Error(`The dive date ${date} is in the future.`);
+  return date;
 }
 
 /** Best guess at the kind of site from existing tags, to pre-select the form. */

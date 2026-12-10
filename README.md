@@ -4,7 +4,7 @@
 
 A small web page for adding a dive site to [OpenStreetMap](https://www.openstreetmap.org), or confirming and correcting one that's already there. Edits are saved under the diver's own OpenStreetMap account. It was built for the [Subsurface](https://subsurface-divelog.org) dive log, as part of [subsurface/subsurface#4589](https://github.com/subsurface/subsurface/issues/4589), but any dive log can link to it.
 
-Dive sites saved here appear the next day in [osm-dive-data](https://github.com/notionparallax/osm-dive-data), the daily extract that Subsurface reads.
+Dive sites saved here appear the next day in [osm-dive-data](https://github.com/notionparallax/osm-dive-data), the daily extract that Subsurface reads. But as they are live edits to OSM, they show there almost immediately.
 
 ## How it works
 
@@ -44,16 +44,18 @@ The page changes only the tags matched by [`docs/editable-tags.txt`](docs/editab
 
 Each changeset carries `created_by=OSM-divespot`, `source=survey` and `hashtags=#osmdivespot`, so every edit from the page can be reviewed in one place.
 
+The day of the dive is written as `check_date` on every new point, and on an existing site when the diver ticks the box to confirm it. It defaults to today, and a dive log can pass it in the link.
+
 ## Linking to the page
 
 Any dive log can open the page with a site filled in:
 
 ```
-https://notionparallax.github.io/osm-divespot/?lat=-33.7181&lon=151.3240&name=SS%20Duckenfield
-https://notionparallax.github.io/osm-divespot/?osm=node/663870624
+https://notionparallax.github.io/osm-divespot/?lat=-33.7181&lon=151.3240&name=SS%20Duckenfield&depth=18&date=2026-11-30
+https://notionparallax.github.io/osm-divespot/?osm=node/663870624&date=2026-11-30
 ```
 
-A link with a position goes straight to the search for sites near it; a link with `osm=` opens that element's details. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
+A link with a position goes straight to the search for sites near it; a link with `osm=` opens that element's details. `name` fills in a new site's name. `depth` (or `maxdepth`) fills in the maximum depth on a new site, or on an existing one that has none. `date` is the day of the dive, as `2026-11-30` or a date and time such as `2026-11-30T09:15`; a future or unreadable date is ignored. The diver can change any of them before saving. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
 
 ## Development server and live server
 
