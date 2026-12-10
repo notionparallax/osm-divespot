@@ -11,7 +11,6 @@ import {
   answersFromTags,
   touchedAnswers,
   buildPointTags,
-  buildAreaTags,
   checkChange,
   diffTags,
   guessKind,
@@ -41,6 +40,8 @@ test("allowlist protects chart, depth and contact tags", () => {
     "surface",
     "wreck:cargo",
     "scuba_diving:depth:extra",
+    "operator",
+    "ele",
   ]) {
     assert.equal(isEditable(key, allowlist), false, key);
   }
@@ -52,7 +53,6 @@ test("allowlist protects chart, depth and contact tags", () => {
     "scuba_diving:bottom_type",
     "check_date",
     "wikipedia",
-    "ele",
   ]) {
     assert.equal(isEditable(key, allowlist), true, key);
   }
@@ -442,24 +442,6 @@ test("names in other languages are added and removed", () => {
   assert.equal(after["name:de"], "Kreidesee Hemmoor");
 });
 
-test("an area keeps its sport list and natural tag", () => {
-  const lake = {
-    natural: "water",
-    water: "lake",
-    name: "Gurrensee",
-    sport: "swimming",
-  };
-  const after = buildAreaTags(lake, {
-    fee: "yes",
-    ele: "275 m",
-    access: "permit",
-  });
-  assert.equal(after.sport, "swimming;scuba_diving");
-  assert.equal(after.natural, "water");
-  assert.equal(after.ele, "275");
-  checkChange(lake, after, allowlist);
-});
-
 test("booking and website move out of the description into their own tags", () => {
   const pines = {
     access: "permit",
@@ -481,12 +463,6 @@ test("booking and website move out of the description into their own tags", () =
   assert.equal(after.website, "https://cavedivers.com.au");
   assert.equal(after.description, undefined);
   checkChange(pines, after, allowlist);
-  const lake = buildAreaTags(
-    { natural: "water" },
-    { reservation: "recommended", website: "http://example.org/dive" },
-  );
-  assert.equal(lake.reservation, "recommended");
-  assert.equal(lake.website, "http://example.org/dive");
 });
 
 test("a website must be a web address", () => {

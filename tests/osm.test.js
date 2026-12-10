@@ -13,7 +13,7 @@ import {
   areasAround,
 } from "../docs/js/discover.js";
 import { distanceMetres, bboxAround } from "../docs/js/geo.js";
-import { httpErrorMessage } from "../docs/js/osm.js";
+import { httpErrorMessage, saveChangeset } from "../docs/js/osm.js";
 
 test("XML escaping", () => {
   assert.equal(
@@ -73,6 +73,8 @@ test("osmChange keeps relation members", () => {
 
 test("dive site and feature tests", () => {
   assert.equal(isDiveSite({ sport: "scuba_diving" }), true);
+  assert.equal(isDiveSite({ "sport:scuba_diving": "yes" }), true);
+  assert.equal(isDiveSite({ "sport:scuba_diving": "no" }), false);
   assert.equal(
     isDiveSite({ sport: "scuba_diving", shop: "scuba_diving" }),
     false,
@@ -96,7 +98,10 @@ test("dive site and feature tests", () => {
     "sinkhole",
   );
   assert.equal(featureKind({ natural: "spring" }), "spring");
+  assert.equal(featureKind({ waterway: "access_point" }), "entry");
   assert.equal(featureKind({ leisure: "slipway" }), "slipway");
+  assert.equal(featureKind({ leisure: "swimming_pool" }), "pool");
+  assert.equal(featureKind({ leisure: "sports_centre" }), null);
   assert.equal(featureKind({ highway: "residential" }), null);
 });
 
@@ -211,6 +216,9 @@ test("geometry and query", () => {
     overpassQuery(-33.7, 151.3),
     /is_in\(-33\.7000000,151\.3000000\)/,
   );
+  assert.match(overpassQuery(-33.7, 151.3), /"sport:scuba_diving"="yes"/);
+  assert.doesNotMatch(overpassQuery(-33.7, 151.3), /sports_centre/);
+  assert.match(overpassQuery(-33.7, 151.3), /"waterway"="access_point"/);
   assert.doesNotMatch(overpassQuery(-33.7, 151.3), /rel\(pivot\.inside\)/);
 });
 
@@ -221,4 +229,69 @@ test("the common OSM HTTP failures have actionable messages", () => {
   assert.match(httpErrorMessage(409), /Reload the object/);
   assert.match(httpErrorMessage(429), /rate-limiting/);
   assert.match(httpErrorMessage(503), /temporarily unavailable/);
+});
+
+test("saveChangeset retries closing and reports a persistent close failure", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldParser = globalThis.DOMParser;
+  const calls = [];
+  globalThis.DOMParser = class {
+    parseFromString() {
+      return { querySelectorAll: () => [] };
+    }
+  };
+  const response = (ok, body = "") => ({
+    ok,
+    status: ok ? 200 : 500,
+    text: async () => body,
+  });
+  try {
+    let closeAttempts = 0;
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      if (String(url).endsWith("changeset/create")) return response(true, "12");
+      if (String(url).endsWith("changeset/12/upload"))
+        return response(true, "<diff/>");
+      closeAttempts++;
+      return closeAttempts === 1
+        ? response(false, "temporary close failure")
+        : response(true);
+    };
+    const saved = await saveChangeset("live", "token", {}, () => "<upload/>");
+    assert.equal(saved.id, "12");
+    assert.equal(saved.closeError, undefined);
+    assert.equal(closeAttempts, 2);
+
+    closeAttempts = 0;
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith("changeset/create")) return response(true, "13");
+      if (String(url).endsWith("changeset/13/upload"))
+        return response(true, "<diff/>");
+      closeAttempts++;
+      return response(false, "still open");
+    };
+    const warning = await saveChangeset("live", "token", {}, () => "<upload/>");
+    assert.equal(warning.id, "13");
+    assert.match(warning.closeError.message, /temporarily unavailable/);
+    assert.equal(closeAttempts, 2);
+
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith("changeset/create")) return response(true, "14");
+      if (String(url).endsWith("changeset/14/upload"))
+        return {
+          ok: false,
+          status: 409,
+          text: async () => "upload conflict",
+        };
+      return response(false, "close also failed");
+    };
+    await assert.rejects(
+      saveChangeset("live", "token", {}, () => "<upload/>"),
+      /map changed after it was loaded/i,
+    );
+  } finally {
+    globalThis.fetch = oldFetch;
+    globalThis.DOMParser = oldParser;
+  }
+  assert.ok(calls.every((url) => url.includes("/api/0.6/")));
 });

@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0
 
-import { featureKind, isDiveSite } from "./discover.js";
-import { FEATURE_LABELS } from "./forms.js";
+import { isDiveSite } from "./discover.js";
 import {
   answersFromTags,
-  buildAreaTags,
   buildPointTags,
   checkChange,
   touchedAnswers,
@@ -15,15 +13,12 @@ export function buildChangePlan({
   mode,
   pin,
   target,
-  area,
   start,
   around,
   pointAnswers,
-  areaAnswers,
   confirmed = false,
   date,
   moved = false,
-  addEntry = false,
   allowlist,
 }) {
   const create = [];
@@ -49,6 +44,7 @@ export function buildChangePlan({
   } else if (mode === "existing") {
     const answers = touchedAnswers(start.point, pointAnswers);
     const becoming = !isDiveSite(target.tags);
+    const nodeMoved = moved && target.type === "node";
     if (becoming) {
       answers.kind = pointAnswers.kind;
       answers.level = pointAnswers.level;
@@ -60,15 +56,15 @@ export function buildChangePlan({
       around: aroundTags,
       isNode: target.type === "node",
     });
-    if (!moved && JSON.stringify(tags) === JSON.stringify(target.tags)) {
+    if (!nodeMoved && JSON.stringify(tags) === JSON.stringify(target.tags)) {
       throw new Error(
         "Nothing has changed. Tick the box to confirm the site, or correct a field.",
       );
     }
     modify.push({
       ...target,
-      lat: moved ? pin.lat : target.lat,
-      lon: moved ? pin.lon : target.lon,
+      lat: nodeMoved ? pin.lat : target.lat,
+      lon: nodeMoved ? pin.lon : target.lon,
       before: target.tags,
       tags,
     });
@@ -76,30 +72,7 @@ export function buildChangePlan({
       ? `Add dive details to ${displayName(tags)}`
       : `${confirmed && !Object.keys(answers).length ? "Confirm" : "Update"} dive site ${displayName(tags)}`;
   } else {
-    const answers = touchedAnswers(start.area, areaAnswers);
-    modify.push({
-      ...area,
-      before: area.tags,
-      tags: buildAreaTags(area.tags, answers),
-    });
-    const label = FEATURE_LABELS[featureKind(area.tags)] || "area";
-    comment = `Mark ${area.tags.name || `${label.toLowerCase()} ${area.type}/${area.id}`} as a dive area`;
-    if (addEntry) {
-      const entryAnswers = touchedAnswers(start.point, pointAnswers);
-      create.push({
-        id: -1,
-        lat: pin.lat,
-        lon: pin.lon,
-        before: {},
-        tags: buildPointTags({}, entryAnswers, {
-          isNew: true,
-          around: [...aroundTags, area.tags],
-          confirmed: true,
-          date,
-        }),
-      });
-      comment += ` and add entry point ${pointAnswers.name.trim()}`;
-    }
+    throw new Error(`Unknown change mode "${mode}"`);
   }
 
   for (const element of [...create, ...modify]) {
@@ -112,7 +85,7 @@ export function buildChangePlan({
   if (around === null && [...create, ...modify].some(addsNatural)) {
     warnings.push(
       "The full search didn't run, so the page couldn't check for a mapped lake or sinkhole around the pin. " +
-        "If one is there, it already maps this feature: go back and mark that area as a dive area instead.",
+        "If one is there, it already maps this feature: review the map before adding a separate physical feature.",
     );
   }
   return { create, modify, comment, warnings };

@@ -292,6 +292,8 @@ export async function saveChangeset(server, token, changesetTags, buildUpload) {
       })
     ).text()
   ).trim();
+  let result;
+  let uploadError;
   try {
     const diff = await (
       await api(server, `changeset/${id}/upload`, {
@@ -305,12 +307,23 @@ export async function saveChangeset(server, token, changesetTags, buildUpload) {
       type: "node",
       id: n.getAttribute("new_id"),
     }));
-    return { id, created };
-  } finally {
-    await api(server, `changeset/${id}/close`, { method: "PUT", token }).catch(
-      () => {},
-    );
+    result = { id, created };
+  } catch (err) {
+    uploadError = err;
   }
+
+  let closeError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await api(server, `changeset/${id}/close`, { method: "PUT", token });
+      closeError = undefined;
+      break;
+    } catch (err) {
+      closeError = err;
+    }
+  }
+  if (uploadError) throw uploadError;
+  return { ...result, closeError };
 }
 
 /** Leave a note on the map. Works without a token where the server allows anonymous notes. */

@@ -16,9 +16,10 @@ export const FEATURE_LABELS = {
   cave: "Cave entrance",
   sinkhole: "Sinkhole or cenote",
   spring: "Spring",
+  entry: "Water access point",
   pier: "Pier",
   slipway: "Slipway or boat ramp",
-  pool: "Pool or sports centre",
+  pool: "Pool or swimming area",
 };
 
 const radio = (name, value, label, checked) =>
@@ -50,6 +51,7 @@ export function pointFields(start) {
     ${radio("level", "entry", "Where divers go in, separate from what they visit: shore, pier or steps. Put the pin where they get into the water.", start.level === "entry")}
     ${radio("level", "attraction", "On something divers swim to from a separate entry: a wreck, reef or feature", start.level === "attraction")}
   </div></fieldset>
+  <p class="hint">An entry point should be on the waterline or end of a pier. Where a shoreline, pier or path is already mapped, the point should ideally become part of that way; this page creates the point, and a mapper may need to connect it later.</p>
   <label class="field"><span>Name</span>
     <input type="text" name="name" value="${esc(start.name)}" placeholder="The name divers use locally"></label>
   <div class="field"><span>Names in other languages</span>
@@ -142,47 +144,6 @@ export function pointFields(start) {
     <textarea name="description" placeholder="Factual: what's there and how to get in. Put access, fees, booking and websites in their own fields above. No adverts or reviews.">${esc(start.description)}</textarea></label>`;
 }
 
-export function areaFields(start) {
-  return `
-  <label class="field"><span>Access</span>
-    <select name="access">${options(
-      [
-        ["", ""],
-        ["yes", "Open to all"],
-        ["permit", "Permit needed"],
-        ["customers", "Customers only"],
-        ["private", "Private"],
-      ],
-      start.access,
-    )}</select></label>
-  <label class="field"><span>Entry fee</span>
-    <select name="fee">${options(
-      [
-        ["", ""],
-        ["yes", "Yes"],
-        ["no", "No"],
-      ],
-      start.fee,
-    )}</select></label>
-  <label class="field"><span>Booking</span>
-    <select name="reservation">${options(
-      [
-        ["", ""],
-        ["required", "Must book ahead"],
-        ["recommended", "Booking recommended"],
-        ["yes", "Can book ahead"],
-        ["no", "No booking"],
-      ],
-      start.reservation,
-    )}</select></label>
-  <label class="field"><span>Website</span>
-    <input type="text" inputmode="url" name="website" value="${esc(start.website)}" placeholder="Where divers find access rules, permits or bookings"></label>
-  <label class="field"><span>Operator</span>
-    <input type="text" name="operator" value="${esc(start.operator)}" placeholder="Who runs it, if anyone"></label>
-  <label class="field"><span>Elevation of the water surface, metres above sea level</span>
-    <input type="text" name="ele" inputmode="decimal" value="${esc(start.ele)}" placeholder="For lakes at altitude"></label>`;
-}
-
 export function readOnlyTable(tags, allowlist) {
   const rows = Object.keys(tags)
     .sort()
@@ -196,8 +157,8 @@ export function readOnlyTable(tags, allowlist) {
   return `<table class="tags"><tbody>${rows}</tbody></table>`;
 }
 
-export function collectAnswers(form, scope, start) {
-  const root = form.querySelector(`[data-scope="${scope}"]`);
+export function collectAnswers(form, start) {
+  const root = form.querySelector('[data-scope="point"]');
   const field = (name) => root.querySelector(`[name="${name}"]`);
   const visible = (element) =>
     element && !element.closest(".kind-only[hidden]");
@@ -207,17 +168,6 @@ export function collectAnswers(form, scope, start) {
     [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(
       (input) => input.value,
     );
-  if (scope === "area") {
-    return {
-      ...start,
-      access: value("access"),
-      fee: value("fee"),
-      reservation: value("reservation"),
-      website: value("website"),
-      operator: value("operator"),
-      ele: value("ele"),
-    };
-  }
   const names = Object.fromEntries(
     Object.keys(start.names).map((lang) => [lang, ""]),
   );

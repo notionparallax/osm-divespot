@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 // AI-generated (Claude)
-// Turns OpenStreetMap search results into two lists for the diver: dive sites
-// already mapped near the pin, and mapped features (lakes, beaches, reefs and
-// so on) that could be tagged as a dive area.
+// Turns OpenStreetMap search results into dive sites already mapped near the
+// pin and physical features shown as context for placing an entry or attraction.
 
 import { distanceMetres } from "./geo.js";
 
@@ -26,7 +25,8 @@ export function isDiveSite(tags) {
   const divespot = tags["scuba_diving:divespot"];
   if (divespot !== undefined) return divespot !== "no";
   const sports = (tags.sport || "").split(";").map((s) => s.trim());
-  if (!sports.includes("scuba_diving")) return false;
+  if (!sports.includes("scuba_diving") && tags["sport:scuba_diving"] !== "yes")
+    return false;
   for (const [key, values] of Object.entries(BUSINESS)) {
     if (
       tags[key] !== undefined &&
@@ -46,12 +46,10 @@ export function featureKind(tags) {
   if (natural === "cave_entrance") return "cave";
   if (natural === "sinkhole") return "sinkhole";
   if (natural === "spring") return "spring";
+  if (tags.waterway === "access_point") return "entry";
   if (tags.man_made === "pier") return "pier";
   if (tags.leisure === "slipway") return "slipway";
-  if (
-    ["swimming_pool", "sports_centre", "swimming_area"].includes(tags.leisure)
-  )
-    return "pool";
+  if (["swimming_pool", "swimming_area"].includes(tags.leisure)) return "pool";
   return null;
 }
 
@@ -115,7 +113,7 @@ export function fromApiMap(json) {
   return out;
 }
 
-/** Split elements into nearby dive sites and taggable features, nearest first, without duplicates. */
+/** Split elements into nearby dive sites and contextual features, nearest first, without duplicates. */
 export function sortNearby(elements, lat, lon) {
   const seen = new Set();
   const sites = [];
@@ -148,9 +146,11 @@ export function overpassQuery(lat, lon) {
 (
   nw(around:${SITE_RADIUS_M},${at})["scuba_diving:divespot"];
   nw(around:${SITE_RADIUS_M},${at})["sport"~"(^|;)scuba_diving(;|$)"];
+  nw(around:${SITE_RADIUS_M},${at})["sport:scuba_diving"="yes"];
   nw(around:${FEATURE_RADIUS_M},${at})["natural"~"^(water|beach|reef|cave_entrance|spring|sinkhole)$"];
+  nw(around:${FEATURE_RADIUS_M},${at})["waterway"="access_point"];
   nw(around:${FEATURE_RADIUS_M},${at})["man_made"="pier"];
-  nw(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_pool|sports_centre|swimming_area|slipway)$"];
+  nw(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_pool|swimming_area|slipway)$"];
 )->.near;
 is_in(${at})->.inside;
 (

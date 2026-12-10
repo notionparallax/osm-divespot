@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 # AI-generated (Claude)
-# Runs the unit tests: coordinate parsing, tag building, the allowlist, and the XML sent to OpenStreetMap.
+# Runs linting, formatting checks, and the unit tests.
 name: Tests
 
 on:
@@ -18,4 +18,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: node --test tests/
+          cache: npm
+      - run: npm ci
+      - run: npm run check

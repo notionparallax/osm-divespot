@@ -20,7 +20,7 @@ function pointAnswers(tags = {}, changes = {}) {
   return { ...answersFromTags(tags), ...changes };
 }
 
-test("all planning modes make the expected transition", () => {
+test("new and existing points make the expected transition", () => {
   const newPoint = buildChangePlan({
     mode: "new",
     pin,
@@ -62,6 +62,24 @@ test("all planning modes make the expected transition", () => {
   assert.equal(correction.modify[0].tags.name, "New name");
   assert.equal(correction.modify[0].tags.sport, "swimming;scuba_diving");
 
+  const lockedWay = buildChangePlan({
+    mode: "existing",
+    pin: { lat: -34, lon: 152 },
+    target: {
+      ...existing,
+      type: "way",
+      id: 8,
+      nodes: [1, 2, 1],
+    },
+    start: { point: answersFromTags(existing.tags) },
+    around: [],
+    pointAnswers: pointAnswers(existing.tags, { name: "Way name" }),
+    moved: true,
+    allowlist,
+  });
+  assert.equal(lockedWay.modify[0].lat, existing.lat);
+  assert.equal(lockedWay.modify[0].lon, existing.lon);
+
   const confirmation = buildChangePlan({
     mode: "existing",
     pin,
@@ -100,31 +118,18 @@ test("all planning modes make the expected transition", () => {
   assert.equal(becoming.modify[0].tags.sport, "scuba_diving");
   assert.equal(becoming.modify[0].tags.natural, "cave_entrance");
 
-  const area = {
-    type: "way",
-    id: 3,
-    version: 2,
-    nodes: [1, 2, 3, 1],
-    tags: { natural: "water", water: "lake", sport: "swimming" },
-  };
-  const areaPlan = buildChangePlan({
-    mode: "area",
-    pin,
-    area,
-    start: { area: answersFromTags(area.tags), point: answersFromTags({}) },
-    around: [],
-    pointAnswers: pointAnswers(
-      {},
-      { kind: "lake", level: "entry", name: "Lake entry", entry: ["shore"] },
-    ),
-    areaAnswers: { ...answersFromTags(area.tags), fee: "yes" },
-    date,
-    addEntry: true,
-    allowlist,
-  });
-  assert.equal(areaPlan.modify[0].tags.sport, "swimming;scuba_diving");
-  assert.equal(areaPlan.modify[0].tags.fee, "yes");
-  assert.equal(areaPlan.create.length, 1);
+  assert.throws(
+    () =>
+      buildChangePlan({
+        mode: "area",
+        pin,
+        start: { point: answersFromTags({}) },
+        around: [],
+        pointAnswers: pointAnswers({}),
+        allowlist,
+      }),
+    /Unknown change mode/,
+  );
 });
 
 test("every offered kind and placement builds a valid tag transition", () => {

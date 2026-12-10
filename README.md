@@ -9,11 +9,11 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 ## How it works
 
 1. **Place the pin.** Click the map at street level, paste coordinates, or arrive from a link that carries a position.
-2. **Check what's nearby.** The page lists dive sites within 500 m, and lakes, beaches, reefs, piers, slipways and pools at the pin.
+2. **Check what's nearby.** The page lists dive sites within 500 m. It also shows mapped lakes, beaches, reefs, piers, slipways and pools as context for placing an entry point.
 3. **Choose one:**
    - confirm or correct an existing dive site;
-   - mark an existing lake, beach, reef, pier, slipway or pool as a dive area, and add an entry point;
-   - add a new dive site.
+   - add dive details to an existing access point, pier, cave entrance, sinkhole, spring or slipway node;
+   - add a new dive-site, entry or attraction point.
 4. **Fill in the form.** The fields depend on the kind of site.
 5. **Review the exact tags,** then log in and save them as one changeset. Saving needs the diver to tick that they've dived the site or seen it themselves, and haven't copied it from a chart, guidebook or website, because every changeset says `source=survey`. Without that, or without an account, the diver can leave an OpenStreetMap note instead.
 
@@ -23,16 +23,27 @@ The page uses these levels, with existing keys:
 
 | Level | Tagging |
 |---|---|
-| Dive area | The existing lake, beach, reef, pier or slipway, plus `sport=scuba_diving` |
 | Dive site, where divers get in and dive in the same place, as on every boat dive | `scuba_diving:divespot=yes`, plus its own tags such as `historic=wreck` |
 | Entry point, a separate place where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps` or `ladder`, and `waterway=access_point` |
 | Underwater feature, reached from a separate entry, such as the drums on a trail | `scuba_diving:divespot=attraction`, plus its own tags |
 
+OSM-divespot edits points that describe dive entries, attractions and sites. It deliberately does not add `sport=scuba_diving` to whole lakes, beaches, reefs, seas or other large physical features. Mappers who want to classify an entire venue as a dive area should do that in a full OSM editor.
+
 A site whose only entry is `boat` is always `yes`: the boat stops over it. An entry point reached from shore, a pier, steps or a ladder is also `waterway=access_point`, so put the pin where divers get into the water. Caves, caverns and flooded mine tunnels don't get it, because the water is below ground and the pin marks the entrance, not the waterline. Sinkholes and springs don't either, because the feature itself is the way in, and neither does a slipway, which is already one. A reef dive is `scuba_diving:type=reef`, but the point never gets `natural=reef` or `reef=*`: a reef is almost always bigger than a dive site, so it belongs on the reef's own area. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
+
+The page also recognises `sport:scuba_diving=yes` as an existing indication that a physical feature supports scuba diving. It is not rewritten automatically: the primary feature tags on existing OSM objects are preserved.
+
+### Useful first-pass data
+
+OSM-divespot favours adding useful, directly observed dive information over blocking a contribution because a surrounding reef, water body or shoreline has not yet been mapped as a perfect area. A new entry point may therefore begin as a standalone node. The form asks for it to be placed precisely at the waterline, and ideally a later edit will connect that node to an existing shoreline, pier or path. The nearby water or shore remains context and is not tagged as a dive venue by this tool.
+
+This is not permission to guess. Position and other saved facts still need to come from the diver's own visit, or from a note for a local mapper to verify.
 
 Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings.
 
 Depth is written only as `scuba_diving:maxdepth`, in unsigned metres. The bottom is written as `scuba_diving:bottom_type`, a semicolon list of the words nautical charts use: `sand`, `mud`, `gravel`, `stones`, `rocky`, `coral`. That key is new. It follows a [2021 suggestion on the wiki talk page](https://wiki.openstreetmap.org/wiki/Talk:Tag:sport%3Dscuba_diving) that sand and rocks aren't dive "types".
+
+The form is deliberately narrow. It records maximum depth rather than also asking for typical depth, and leaves optional information such as hazards and drift for mappers to add later in a full OSM editor. Keeping the workflow short is intended to make first-hand reporting easy without turning the page into a complete scuba-diving schema. (Who knows, that might come later if there's a lot of enthusiasm?)
 
 ### What the page may edit
 
@@ -55,7 +66,7 @@ https://notionparallax.github.io/osm-divespot/?lat=-33.7181&lon=151.3240&name=SS
 https://notionparallax.github.io/osm-divespot/?osm=node/663870624&date=2026-11-30
 ```
 
-A link with a position goes straight to the search for sites near it; a link with `osm=node/<id>` or `osm=way/<id>` opens that element's details. Relations are intentionally excluded because their centre, membership and editing behavior are different from ordinary dive-site nodes and ways. `name` fills in a new site's name. `depth` (or `maxdepth`) fills in the maximum depth on a new site, or on an existing one that has none. `date` is the day of the dive, as `2026-11-30` or a date and time such as `2026-11-30T09:15`; a future or unreadable date is ignored. The diver can change any of them before saving. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
+A link with a position goes straight to the search for sites near it; a link with `osm=node/<id>` or `osm=way/<id>` opens that element's details. Nodes may be repositioned; ways may have their tags edited, but their geometry remains locked. Relations are intentionally excluded because their centre, membership and editing behavior are different from ordinary dive-site nodes and ways. `name` fills in a new site's name. `depth` (or `maxdepth`) fills in the maximum depth on a new site, or on an existing one that has none. `date` is the day of the dive, as `2026-11-30` or a date and time such as `2026-11-30T09:15`; a future or unreadable date is ignored. The diver can change any of them before saving. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
 
 ## Development server and live server
 

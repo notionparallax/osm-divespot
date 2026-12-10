@@ -213,8 +213,6 @@ export function answersFromTags(tags) {
     fee: tags.fee || "",
     reservation: tags.reservation || "",
     website: tags.website || "",
-    operator: tags.operator || "",
-    ele: tags.ele || "",
   };
 }
 
@@ -357,7 +355,7 @@ export function buildPointTags(
     }
     Object.assign(t, link);
   }
-  applyAreaAnswers(t, a);
+  applyPointAnswers(t, a);
 
   // A separate entry from land or a structure is where divers get into the
   // water: waterway=access_point. Not where the water is below ground, in a
@@ -390,21 +388,12 @@ export function buildPointTags(
   return t;
 }
 
-/** Access, fee, booking, website, operator and elevation, shared by points and areas. */
-function applyAreaAnswers(t, a) {
+/** Access, fee, booking and website for a dive point. */
+function applyPointAnswers(t, a) {
   if ("access" in a) setOrDelete(t, "access", a.access);
   if ("fee" in a) setOrDelete(t, "fee", a.fee);
   if ("reservation" in a) setOrDelete(t, "reservation", a.reservation);
   if ("website" in a) setOrDelete(t, "website", normaliseWebsite(a.website));
-  if ("operator" in a) setOrDelete(t, "operator", a.operator.trim());
-  if ("ele" in a) {
-    const ele = String(a.ele).trim().replace(/\s*m$/i, "");
-    if (ele && !/^-?\d+(\.\d+)?$/.test(ele))
-      throw new Error(
-        `Elevation should be metres above sea level, not "${a.ele}"`,
-      );
-    setOrDelete(t, "ele", ele === "" ? "" : String(Number(ele)));
-  }
 }
 
 /** A web address for website=*: adds https:// when it's missing, refuses anything that isn't a link. */
@@ -424,14 +413,6 @@ export function normaliseWebsite(text) {
     );
   }
   return url;
-}
-
-/** Tags for an existing lake, beach, reef, pier or pool being marked as a dive area. */
-export function buildAreaTags(existing, a) {
-  const t = { ...existing };
-  t.sport = addToList(t.sport, "scuba_diving");
-  applyAreaAnswers(t, a);
-  return t;
 }
 
 /**
