@@ -10,17 +10,23 @@ import { bboxAround } from "./geo.js";
 import { changesetXml } from "./osmxml.js";
 
 const SCOPES = "read_prefs write_api write_notes";
-const tokenKey = server => `osm-divespot-token-${server}`;
+const tokenKey = (server) => `osm-divespot-token-${server}`;
 let cancelPendingLogin = null; // set while a login popup is waiting for its reply
 
 function storageGet(key) {
-  try { return sessionStorage.getItem(key); } catch { return null; }
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 function storageSet(key, value) {
   try {
     if (value === null) sessionStorage.removeItem(key);
     else sessionStorage.setItem(key, value);
-  } catch { /* private mode: the diver just logs in again */ }
+  } catch {
+    /* private mode: the diver just logs in again */
+  }
 }
 
 export function savedToken(server) {
@@ -32,7 +38,10 @@ export function logout(server) {
 }
 
 function base64url(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function randomString() {
@@ -40,12 +49,33 @@ function randomString() {
 }
 
 async function challengeFor(verifier) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
   return base64url(new Uint8Array(digest));
 }
 
 export function redirectUri() {
   return new URL("land.html", location.href.split(/[?#]/)[0]).href;
+}
+
+export function httpErrorMessage(status, detail = "") {
+  const suffix = detail ? `: ${detail}` : "";
+  if (status === 401)
+    return `OpenStreetMap login expired or was not accepted${suffix}`;
+  if (status === 403)
+    return `OpenStreetMap refused this account or action${suffix}`;
+  if (status === 404 || status === 410)
+    return `The OpenStreetMap object no longer exists${suffix}`;
+  if (status === 409 || status === 412) {
+    return `The map changed after it was loaded. Reload the object and review the change again${suffix}`;
+  }
+  if (status === 429)
+    return `OpenStreetMap is rate-limiting requests. Wait a moment and try again${suffix}`;
+  if (status >= 500)
+    return `OpenStreetMap is temporarily unavailable (HTTP ${status})${suffix}`;
+  return `OpenStreetMap said HTTP ${status}${suffix}`;
 }
 
 /**
@@ -55,12 +85,17 @@ export function redirectUri() {
 export async function login(server) {
   const s = SERVERS[server];
   if (!s.clientId) {
-    throw new Error(`The page isn't registered with ${s.label} yet. See config.js for how to register it.`);
+    throw new Error(
+      `The page isn't registered with ${s.label} yet. See config.js for how to register it.`,
+    );
   }
   const verifier = randomString();
   const state = randomString();
   const popup = window.open("", "osm-divespot-login", "width=600,height=700");
-  if (!popup) throw new Error("The login window was blocked. Allow popups for this page and try again.");
+  if (!popup)
+    throw new Error(
+      "The login window was blocked. Allow popups for this page and try again.",
+    );
   const params = new URLSearchParams({
     client_id: s.clientId,
     redirect_uri: redirectUri(),
@@ -84,17 +119,29 @@ export async function login(server) {
       err.superseded = true;
       reject(err);
     };
-    const timer = setTimeout(() => { cleanup(); reject(new Error("Login timed out. Please try again.")); }, 10 * 60 * 1000);
+    const timer = setTimeout(
+      () => {
+        cleanup();
+        reject(new Error("Login timed out. Please try again."));
+      },
+      10 * 60 * 1000,
+    );
     function onReply(data, origin) {
-      if (origin !== location.origin || data?.type !== "osm-divespot-auth") return;
+      if (origin !== location.origin || data?.type !== "osm-divespot-auth")
+        return;
       const back = new URLSearchParams(data.search);
       if (back.get("state") !== state) return; // a reply to some other login attempt
       cleanup();
-      if (back.get("error")) reject(new Error(`Login refused: ${back.get("error_description") || back.get("error")}`));
+      if (back.get("error"))
+        reject(
+          new Error(
+            `Login refused: ${back.get("error_description") || back.get("error")}`,
+          ),
+        );
       else resolve(back.get("code"));
     }
-    const onChannel = event => onReply(event.data, location.origin);
-    const onMessage = event => onReply(event.data, event.origin);
+    const onChannel = (event) => onReply(event.data, location.origin);
+    const onMessage = (event) => onReply(event.data, event.origin);
     function cleanup() {
       cancelPendingLogin = null;
       clearTimeout(timer);
@@ -117,20 +164,32 @@ export async function login(server) {
       code_verifier: verifier,
     }),
   });
-  if (!response.ok) throw new Error(`Login failed: HTTP ${response.status}`);
+  if (!response.ok) {
+    throw new Error(
+      `Login failed. ${httpErrorMessage(response.status, (await response.text()).slice(0, 300))}`,
+    );
+  }
   const token = (await response.json()).access_token;
   storageSet(tokenKey(server), token);
   return token;
 }
 
-async function api(server, path, { method = "GET", token, body, type = "text/xml" } = {}) {
+async function api(
+  server,
+  path,
+  { method = "GET", token, body, type = "text/xml" } = {},
+) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = type;
-  const response = await fetch(`${SERVERS[server].api}/api/0.6/${path}`, { method, headers, body });
+  const response = await fetch(`${SERVERS[server].api}/api/0.6/${path}`, {
+    method,
+    headers,
+    body,
+  });
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 300);
-    const error = new Error(`OpenStreetMap said HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
+    const error = new Error(httpErrorMessage(response.status, detail));
     error.status = response.status;
     throw error;
   }
@@ -146,7 +205,7 @@ export async function whoAmI(server, token) {
 /** Fetch one element fresh from the API, with its version, nodes or members. */
 export async function fetchElement(server, type, id) {
   const json = await (await api(server, `${type}/${id}.json`)).json();
-  const e = json.elements.find(x => x.type === type && x.id === Number(id));
+  const e = json.elements.find((x) => x.type === type && x.id === Number(id));
   if (!e) throw new Error(`${type}/${id} not found`);
   e.tags = e.tags || {};
   return e;
@@ -156,8 +215,10 @@ export async function fetchElement(server, type, id) {
 export async function positionOf(server, element) {
   if (element.type === "node") return { lat: element.lat, lon: element.lon };
   if (element.type === "way") {
-    const json = await (await api(server, `way/${element.id}/full.json`)).json();
-    const nodes = json.elements.filter(x => x.type === "node");
+    const json = await (
+      await api(server, `way/${element.id}/full.json`)
+    ).json();
+    const nodes = json.elements.filter((x) => x.type === "node");
     return {
       lat: nodes.reduce((s, n) => s + n.lat, 0) / nodes.length,
       lon: nodes.reduce((s, n) => s + n.lon, 0) / nodes.length,
@@ -189,7 +250,9 @@ export async function findNearby(server, lat, lon) {
 
 async function findNearbyApi(server, lat, lon) {
   const box = bboxAround(lat, lon, 300).join(",");
-  const elements = fromApiMap(await (await api(server, `map.json?bbox=${box}`)).json());
+  const elements = fromApiMap(
+    await (await api(server, `map.json?bbox=${box}`)).json(),
+  );
   // The API can't say which areas enclose the pin.
   elements.noAreas = true;
   return elements;
@@ -217,25 +280,48 @@ async function findNearbyOverpass(lat, lon) {
 
 /** Open a changeset, upload the change, close it, and return the changeset id and new ids. */
 export async function saveChangeset(server, token, changesetTags, buildUpload) {
-  const id = (await (await api(server, "changeset/create", {
-    method: "PUT", token, body: changesetXml({ created_by: `OSM-divespot ${VERSION}`, ...changesetTags }),
-  })).text()).trim();
+  const id = (
+    await (
+      await api(server, "changeset/create", {
+        method: "PUT",
+        token,
+        body: changesetXml({
+          created_by: `OSM-divespot ${VERSION}`,
+          ...changesetTags,
+        }),
+      })
+    ).text()
+  ).trim();
   try {
-    const diff = await (await api(server, `changeset/${id}/upload`, {
-      method: "POST", token, body: buildUpload(id),
-    })).text();
+    const diff = await (
+      await api(server, `changeset/${id}/upload`, {
+        method: "POST",
+        token,
+        body: buildUpload(id),
+      })
+    ).text();
     const doc = new DOMParser().parseFromString(diff, "application/xml");
-    const created = [...doc.querySelectorAll("node[old_id^='-']")]
-      .map(n => ({ type: "node", id: n.getAttribute("new_id") }));
+    const created = [...doc.querySelectorAll("node[old_id^='-']")].map((n) => ({
+      type: "node",
+      id: n.getAttribute("new_id"),
+    }));
     return { id, created };
   } finally {
-    await api(server, `changeset/${id}/close`, { method: "PUT", token }).catch(() => {});
+    await api(server, `changeset/${id}/close`, { method: "PUT", token }).catch(
+      () => {},
+    );
   }
 }
 
 /** Leave a note on the map. Works without a token where the server allows anonymous notes. */
 export async function createNote(server, token, lat, lon, text) {
-  const params = new URLSearchParams({ lat: lat.toFixed(7), lon: lon.toFixed(7), text });
-  const json = await (await api(server, `notes.json?${params}`, { method: "POST", token })).json();
+  const params = new URLSearchParams({
+    lat: lat.toFixed(7),
+    lon: lon.toFixed(7),
+    text,
+  });
+  const json = await (
+    await api(server, `notes.json?${params}`, { method: "POST", token })
+  ).json();
   return json.properties.id;
 }

@@ -55,7 +55,7 @@ https://notionparallax.github.io/osm-divespot/?lat=-33.7181&lon=151.3240&name=SS
 https://notionparallax.github.io/osm-divespot/?osm=node/663870624&date=2026-11-30
 ```
 
-A link with a position goes straight to the search for sites near it; a link with `osm=` opens that element's details. `name` fills in a new site's name. `depth` (or `maxdepth`) fills in the maximum depth on a new site, or on an existing one that has none. `date` is the day of the dive, as `2026-11-30` or a date and time such as `2026-11-30T09:15`; a future or unreadable date is ignored. The diver can change any of them before saving. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
+A link with a position goes straight to the search for sites near it; a link with `osm=node/<id>` or `osm=way/<id>` opens that element's details. Relations are intentionally excluded because their centre, membership and editing behavior are different from ordinary dive-site nodes and ways. `name` fills in a new site's name. `depth` (or `maxdepth`) fills in the maximum depth on a new site, or on an existing one that has none. `date` is the day of the dive, as `2026-11-30` or a date and time such as `2026-11-30T09:15`; a future or unreadable date is ignored. The diver can change any of them before saving. `lat` and `lon` accept any format the coordinate box does. Only what's in the link is sent, and only when the diver clicks it.
 
 ## Development server and live server
 
@@ -81,11 +81,12 @@ Do this once on each server, logged in as the person who maintains the page:
 ## Running it locally
 
 ```sh
-npm test                       # or: node --test tests/
+npm install
+npm run check                  # lint, formatting check and tests
 cd docs && python -m http.server 8765
 ```
 
-Then open <http://127.0.0.1:8765/>. There's nothing to install: the page is plain HTML and JavaScript modules, with [Leaflet](https://leafletjs.com) from a CDN.
+Then open <http://127.0.0.1:8765/>. The page itself is plain HTML and JavaScript modules, with [Leaflet](https://leafletjs.com) from a CDN. The npm dependencies are development-only linting and formatting tools.
 
 ## Licences
 
