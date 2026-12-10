@@ -15,8 +15,9 @@ export function escapeXml(text) {
 }
 
 function tagLines(tags, indent) {
-  return Object.keys(tags).sort()
-    .map(k => `${indent}<tag k="${escapeXml(k)}" v="${escapeXml(tags[k])}"/>`)
+  return Object.keys(tags)
+    .sort()
+    .map((k) => `${indent}<tag k="${escapeXml(k)}" v="${escapeXml(tags[k])}"/>`)
     .join("\n");
 }
 
@@ -33,12 +34,15 @@ function elementXml(e, changesetId, withVersion) {
     return `    <node ${head} lat="${e.lat.toFixed(7)}" lon="${e.lon.toFixed(7)}">\n${tags}\n    </node>`;
   }
   if (e.type === "way") {
-    const nds = e.nodes.map(ref => `      <nd ref="${ref}"/>`).join("\n");
+    const nds = e.nodes.map((ref) => `      <nd ref="${ref}"/>`).join("\n");
     return `    <way ${head}>\n${nds}\n${tags}\n    </way>`;
   }
   if (e.type === "relation") {
     const members = e.members
-      .map(m => `      <member type="${m.type}" ref="${m.ref}" role="${escapeXml(m.role)}"/>`)
+      .map(
+        (m) =>
+          `      <member type="${m.type}" ref="${m.ref}" role="${escapeXml(m.role)}"/>`,
+      )
       .join("\n");
     return `    <relation ${head}>\n${members}\n${tags}\n    </relation>`;
   }
@@ -53,10 +57,20 @@ function elementXml(e, changesetId, withVersion) {
 export function osmChangeXml(changesetId, { create = [], modify = [] }) {
   const parts = ['<osmChange version="0.6" generator="OSM-divespot">'];
   if (create.length) {
-    parts.push("  <create>", ...create.map(e => elementXml({ type: "node", ...e }, changesetId, false)), "  </create>");
+    parts.push(
+      "  <create>",
+      ...create.map((e) =>
+        elementXml({ type: "node", ...e }, changesetId, false),
+      ),
+      "  </create>",
+    );
   }
   if (modify.length) {
-    parts.push("  <modify>", ...modify.map(e => elementXml(e, changesetId, true)), "  </modify>");
+    parts.push(
+      "  <modify>",
+      ...modify.map((e) => elementXml(e, changesetId, true)),
+      "  </modify>",
+    );
   }
   parts.push("</osmChange>");
   return parts.join("\n") + "\n";

@@ -14,13 +14,17 @@ const LETTER = /^[NSEW]$/;
  */
 export function parseCoords(text) {
   if (typeof text !== "string") return null;
-  const s = text.trim().toUpperCase()
+  const s = text
+    .trim()
+    .toUpperCase()
     .replace(/[′’‘´`]/g, "'")
     .replace(/[″“”]|''/g, '"');
   if (!s) return null;
 
   // Two plain decimal numbers: latitude first, as Subsurface writes them.
-  const plain = s.match(/^([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)$/);
+  const plain = s.match(
+    /^([+-]?\d+(?:\.\d+)?)\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)$/,
+  );
   if (plain) return inRange(Number(plain[1]), Number(plain[2]));
 
   if (/[^NSEW0-9.+\-\s°º'",;]/.test(s)) return null;
@@ -28,14 +32,14 @@ export function parseCoords(text) {
   const groups = splitGroups(tokens);
   if (!groups) return null;
 
-  const values = groups.map(g => toDegrees(g.nums));
-  if (values.some(v => v === null)) return null;
+  const values = groups.map((g) => toDegrees(g.nums));
+  if (values.some((v) => v === null)) return null;
   const [a, b] = groups;
   if (!a.letter) return inRange(values[0], values[1]);
 
   // With letters, a negative number would be ambiguous.
-  if (groups.some(g => g.nums[0].startsWith("-"))) return null;
-  const isLat = g => "NS".includes(g.letter);
+  if (groups.some((g) => g.nums[0].startsWith("-"))) return null;
+  const isLat = (g) => "NS".includes(g.letter);
   if (isLat(a) === isLat(b)) return null;
   const signed = (g, v) => ("SW".includes(g.letter) ? -v : v);
   const [latG, latV, lonG, lonV] = isLat(a)
@@ -46,8 +50,8 @@ export function parseCoords(text) {
 
 /** Split tokens into two coordinates, each with its numbers and optional letter. */
 function splitGroups(tokens) {
-  const letters = tokens.filter(t => LETTER.test(t));
-  const nums = tokens.filter(t => !LETTER.test(t));
+  const letters = tokens.filter((t) => LETTER.test(t));
+  const nums = tokens.filter((t) => !LETTER.test(t));
   if (letters.length === 0) {
     // Without letters only matched pairs work: 2, 4 or 6 numbers.
     if (![2, 4, 6].includes(nums.length)) return null;
@@ -72,17 +76,21 @@ function splitGroups(tokens) {
   }
   if (leading) groups.push(cur);
   else if (cur.nums.length) return null;
-  if (groups.length !== 2 || groups.some(g => g.nums.length < 1 || g.nums.length > 3)) return null;
+  if (
+    groups.length !== 2 ||
+    groups.some((g) => g.nums.length < 1 || g.nums.length > 3)
+  )
+    return null;
   return groups;
 }
 
 /** Degrees, then optional minutes and seconds, to decimal degrees. Only the last part may have a fraction. */
 function toDegrees(nums) {
   if (nums.length < 1 || nums.length > 3) return null;
-  if (nums.slice(0, -1).some(n => n.includes("."))) return null;
+  if (nums.slice(0, -1).some((n) => n.includes("."))) return null;
   const negative = nums[0].startsWith("-");
-  const [d, m = 0, s = 0] = nums.map(n => Math.abs(Number(n)));
-  if (nums.slice(1).some(n => /^[+-]/.test(n))) return null;
+  const [d, m = 0, s = 0] = nums.map((n) => Math.abs(Number(n)));
+  if (nums.slice(1).some((n) => /^[+-]/.test(n))) return null;
   if (m >= 60 || s >= 60) return null;
   const value = d + m / 60 + s / 3600;
   return negative ? -value : value;
