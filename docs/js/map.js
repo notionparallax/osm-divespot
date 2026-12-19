@@ -3,6 +3,7 @@
 import { EXTRACT_URL } from "./config.js";
 import { byId, displayName, escapeHtml as esc, toast } from "./ui.js";
 import { needsDiver, siteMarkerStyle } from "./sitestyle.js";
+import { reportUrl } from "./report.js";
 import {
   DEFAULT_MIN_CONFIDENCE,
   arrivalFromTodo,
@@ -121,6 +122,11 @@ export function createMapController({
     setPin(e.latlng.lat, e.latlng.lng, { moved: true });
   });
 
+  // AI-generated (Claude)
+  function reportLink(site) {
+    return `<a href="${esc(reportUrl(site))}" target="_blank" rel="noopener">Something wrong with this site?</a>`;
+  }
+
   function extractPopup(feature) {
     const tags = feature.properties.tags || {};
     const [type, id] = feature.id.split("/");
@@ -128,7 +134,8 @@ export function createMapController({
     const why = needsDiver(tags);
     div.innerHTML = `<strong>${esc(displayName(tags))}</strong><br>
       <a href="https://www.openstreetmap.org/${esc(type)}/${esc(id)}" target="_blank" rel="noopener">${esc(feature.id)}</a>
-      ${why ? `<br>${esc(why)}` : ""}`;
+      ${why ? `<br>${esc(why)}` : ""}
+      <br>${reportLink({ id: feature.id, name: tags.name || "", lat: feature.geometry.coordinates[1], lon: feature.geometry.coordinates[0] })}`;
     if (getServer() === "live") {
       const button = document.createElement("button");
       button.textContent = "Check or correct this site";
@@ -180,7 +187,8 @@ export function createMapController({
     }
     div.innerHTML = `<strong>${esc(p.name)}</strong><br>
       Still to map: from <a href="https://dive-sites.net" target="_blank" rel="noopener">dive-sites.net</a>,
-      confidence ${esc(p.confidence)}.${aliases}${nearest}`;
+      confidence ${esc(p.confidence)}.${aliases}${nearest}
+      <br>${reportLink({ id: feature.id, name: p.name, lat: feature.geometry.coordinates[1], lon: feature.geometry.coordinates[0] })}`;
     const button = document.createElement("button");
     button.textContent = "Map this site";
     button.onclick = () => {

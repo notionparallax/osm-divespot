@@ -23,6 +23,8 @@ Orange rings on the map are dive sites that divers log on [dive-sites.net](https
 
 Clicking a ring shows its name, the other names divers have logged it under, and the nearest site already in OpenStreetMap. **Map this site** places the pin at dive-sites.net's position and fills in the name. That position comes from divers' logs and can be hundreds of metres out, so the diver moves the pin to where they know the site is before checking what's nearby. Nothing from dive-sites.net is saved unless the diver confirms it. Once the site is mapped, its ring disappears after the next daily run.
 
+Every popup, for a ring or a site already in OpenStreetMap, has a **Something wrong with this site?** link. It opens a Google Form with the site's id, name and position filled in. Reports go to a spreadsheet that is checked by hand, so the OpenStreetMap community isn't asked to sort through them. A ring found to be wrong goes in osm-dive-data's `candidates/skip.txt`.
+
 To test with a local list, add `?todo=` with its address, for example `?todo=todo.geojson` for a file in `docs/`.
 
 ## Tagging
