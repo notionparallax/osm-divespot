@@ -76,6 +76,9 @@ fieldset.field { border: 0; padding: 0; }
 .dot.named { background: var(--named); }
 .dot.unnamed { background: var(--bg); border: 2px solid var(--unnamed); }
 .dot.check { background: var(--check); }
+.dot.todo { background: transparent; border: 2px solid var(--check); }
+#todo-slider { width: 100%; }
+#place-note:empty { display: none; }
 table.tags { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 12px; table-layout: fixed; }
 table.tags th, table.tags td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 table.tags td:first-child { font-family: ui-monospace, Consolas, monospace; }

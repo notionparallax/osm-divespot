@@ -30,12 +30,19 @@
           title="Decimal degrees (-33.7181, 151.3240), degrees and minutes (33°43.085'S 151°19.442'E), or degrees, minutes and seconds (33°43'5.1&quot;S 151°19'26.5&quot;E)">
         <button id="use-coords" type="button">Go</button>
       </div>
+      <p id="place-note" class="hint" role="status"></p>
       <p id="place-error" class="error" role="alert"></p>
       <button id="check-nearby" type="button" class="primary" disabled>Check what's nearby</button>
       <div class="legend">
         <p class="muted">Dive sites already in OpenStreetMap:</p>
         <p><span class="dot named"></span>Named <span class="dot unnamed"></span>Unnamed <span class="dot check"></span>Needs checking</p>
         <p class="muted">Click one to check or correct it.</p>
+        <div id="todo-filter" hidden>
+          <p><span class="dot todo"></span>Still to map: sites divers log on <a href="https://dive-sites.net" target="_blank" rel="noopener">dive-sites.net</a> that aren't in OpenStreetMap yet. Click one to map it.</p>
+          <label class="field">Confidence at least <strong id="todo-min"></strong> <span class="muted">(<span id="todo-count"></span>; range <span id="todo-range"></span>)</span>
+            <input id="todo-slider" type="range" min="0" max="1000" step="1">
+          </label>
+        </div>
       </div>
     </section>
 

@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0
 
 import { EXTRACT_URL } from "./config.js";
-import { displayName, escapeHtml as esc, toast } from "./ui.js";
+import { byId, displayName, escapeHtml as esc, toast } from "./ui.js";
+import {
+  DEFAULT_MIN_CONFIDENCE,
+  arrivalFromTodo,
+  confidenceFromSlider,
+  confidenceRange,
+  formatDistance,
+  ringRadius,
+  sliderFromConfidence,
+  visibleTodo,
+} from "./todo.js";
 
 const PIN_ZOOM = 16;
 
@@ -11,6 +21,7 @@ export function createMapController({
   canPlacePin,
   onPinMoved,
   onSelectExisting,
+  onMapTodo,
 }) {
   const map = L.map("map", { worldCopyJump: true }).setView([10, 20], 2);
   const baseLayers = {
@@ -34,6 +45,13 @@ export function createMapController({
   let extract = null;
   let pinMarker = null;
   const nearbyLayer = L.layerGroup().addTo(map);
+  // AI-generated (Claude): sites still to map sit in their own pane, under
+  // the OpenStreetMap sites, and are drawn on a canvas since there are
+  // thousands of them.
+  map.createPane("todo").style.zIndex = 390;
+  const todoRenderer = L.canvas({ pane: "todo" });
+  const todoLayer = L.layerGroup().addTo(map);
+  let todo = [];
 
   function storedBase() {
     try {
@@ -161,6 +179,97 @@ export function createMapController({
     return extract;
   }
 
+  // AI-generated (Claude)
+  function todoPopup(feature) {
+    const p = feature.properties;
+    const div = document.createElement("div");
+    const aliases = (p.aliases || []).length
+      ? `<br>Also logged as: ${p.aliases.map(esc).join("; ")}`
+      : "";
+    let nearest = "";
+    if (p.nearest_osm) {
+      const [type, id] = p.nearest_osm.id.split("/");
+      nearest = `<br>Nearest site already mapped:
+        <a href="https://www.openstreetmap.org/${esc(type)}/${esc(id)}" target="_blank" rel="noopener">${esc(p.nearest_osm.name || p.nearest_osm.id)}</a>,
+        ${esc(formatDistance(p.nearest_osm.distance_m))} away. Check it isn't the same place.`;
+    }
+    div.innerHTML = `<strong>${esc(p.name)}</strong><br>
+      Still to map: from <a href="https://dive-sites.net" target="_blank" rel="noopener">dive-sites.net</a>,
+      confidence ${esc(p.confidence)}.${aliases}${nearest}`;
+    const button = document.createElement("button");
+    button.textContent = "Map this site";
+    button.onclick = () => {
+      map.closePopup();
+      onMapTodo(arrivalFromTodo(feature));
+    };
+    div.append(document.createElement("br"), button);
+    return div;
+  }
+
+  function drawTodo(minConfidence) {
+    todoLayer.clearLayers();
+    const shown = visibleTodo(todo, minConfidence);
+    // Draw the busiest last, so they sit on top where rings overlap.
+    for (const f of [...shown].reverse()) {
+      const [lon, lat] = f.geometry.coordinates;
+      L.circleMarker([lat, lon], {
+        renderer: todoRenderer,
+        radius: ringRadius(f.properties.confidence),
+        weight: 2,
+        color: "#e07b00",
+        fill: true,
+        fillOpacity: 0,
+        // A click on a ring shouldn't also place the pin.
+        bubblingMouseEvents: false,
+      })
+        .bindPopup(() => todoPopup(f))
+        .addTo(todoLayer);
+    }
+    byId("todo-min").textContent = minConfidence;
+    byId("todo-count").textContent =
+      `${shown.length.toLocaleString()} of ${todo.length.toLocaleString()} shown`;
+  }
+
+  function storedMinConfidence() {
+    try {
+      const value = Number(localStorage.getItem("osm-divespot-todo-min"));
+      return value > 0 ? value : DEFAULT_MIN_CONFIDENCE;
+    } catch {
+      return DEFAULT_MIN_CONFIDENCE;
+    }
+  }
+
+  async function loadTodo(url) {
+    try {
+      todo = (await (await fetch(url)).json()).features || [];
+    } catch (err) {
+      toast(`Couldn't load the sites still to map: ${err.message}`);
+      return;
+    }
+    if (!todo.length) return;
+    const range = confidenceRange(todo);
+    const slider = byId("todo-slider");
+    const start = Math.min(
+      Math.max(storedMinConfidence(), range.min),
+      range.max,
+    );
+    slider.value = sliderFromConfidence(start, range);
+    byId("todo-range").textContent = `${range.min} to ${range.max}`;
+    slider.oninput = () => drawTodo(confidenceFromSlider(slider.value, range));
+    slider.onchange = () => {
+      try {
+        localStorage.setItem(
+          "osm-divespot-todo-min",
+          String(confidenceFromSlider(slider.value, range)),
+        );
+      } catch {
+        /* not important */
+      }
+    };
+    byId("todo-filter").hidden = false;
+    drawTodo(start);
+  }
+
   function extractElements() {
     return (extract?.features || []).map((f) => {
       const [type, id] = f.id.split("/");
@@ -202,6 +311,7 @@ export function createMapController({
     clearNearby: () => nearbyLayer.clearLayers(),
     extractElements,
     loadExtract,
+    loadTodo,
     setPin,
     showNearby,
     syncPinInteraction,

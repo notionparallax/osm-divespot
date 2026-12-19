@@ -17,6 +17,14 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 4. **Fill in the form.** The fields depend on the kind of site.
 5. **Review the exact tags,** then log in and save them as one changeset. Saving needs the diver to tick that they've dived the site or seen it themselves, and haven't copied it from a chart, guidebook or website, because every changeset says `source=survey`. Without that, or without an account, the diver can leave an OpenStreetMap note instead.
 
+## Sites still to map
+
+Orange rings on the map are dive sites that divers log on [dive-sites.net](https://dive-sites.net) but that aren't in OpenStreetMap yet. The list comes from [osm-dive-data](https://github.com/notionparallax/osm-dive-data/blob/main/candidates/README.md), which compares them with OpenStreetMap every day. Bigger rings are sites with a higher confidence on dive-sites.net. The slider under the legend hides the ones below a confidence, starting at 15; it remembers where it was left.
+
+Clicking a ring shows its name, the other names divers have logged it under, and the nearest site already in OpenStreetMap. **Map this site** places the pin at dive-sites.net's position and fills in the name. That position comes from divers' logs and can be hundreds of metres out, so the diver moves the pin to where they know the site is before checking what's nearby. Nothing from dive-sites.net is saved unless the diver confirms it. Once the site is mapped, its ring disappears after the next daily run.
+
+To test with a local list, add `?todo=` with its address, for example `?todo=todo.geojson` for a file in `docs/`.
+
 ## Tagging
 
 The page uses these levels, with existing keys:
@@ -101,4 +109,4 @@ Then open <http://127.0.0.1:8765/>. The page itself is plain HTML and JavaScript
 
 ## Licences
 
-The code is under the GNU General Public License version 2, the same as Subsurface. Map data and search results are © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+The code is under the GNU General Public License version 2, the same as Subsurface. Map data and search results are © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The sites still to map come from dive-sites.net, used with its owner's permission.

@@ -33,6 +33,10 @@ export const DEFAULT_SERVER = SERVERS.dev.clientId ? "dev" : "live";
 
 export const EXTRACT_URL =
   "https://raw.githubusercontent.com/notionparallax/osm-dive-data/data/sites.geojson";
+// Sites from other sources that aren't in OpenStreetMap yet, worked out by
+// the same daily job. A ?todo= parameter overrides it, for local testing.
+export const TODO_URL =
+  "https://raw.githubusercontent.com/notionparallax/osm-dive-data/todo/todo.geojson";
 export const OVERPASS_URLS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",

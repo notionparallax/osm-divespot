@@ -3,7 +3,7 @@
 // The page itself: place a pin, check what's nearby, fill in the form,
 // review the exact tags, then save one changeset or leave a note.
 
-import { SERVERS, DEFAULT_SERVER, HASHTAG } from "./config.js";
+import { SERVERS, DEFAULT_SERVER, HASHTAG, TODO_URL } from "./config.js";
 import { parseCoords, formatCoords } from "./coords.js";
 import { sortNearby, isDiveSite, areasAround } from "./discover.js";
 import {
@@ -93,10 +93,26 @@ const mapController = createMapController({
     updateReadout();
   },
   onSelectExisting: (type, id) => selectExisting(type, id),
+  onMapTodo: (arrival) => startFromTodo(arrival),
 });
 
 const setPin = (...args) => mapController.setPin(...args);
 const syncPinInteraction = () => mapController.syncPinInteraction();
+
+// AI-generated (Claude): start adding a site from a ring on the map. Its
+// position comes from divers' logs, so the diver is asked to move the pin
+// to where the site really is before searching nearby.
+function startFromTodo({ lat, lon, name }) {
+  state.mode = null;
+  state.target = null;
+  state.plan = null;
+  mapController.clearNearby();
+  state.arrivalName = name;
+  show("step-place");
+  setPin(lat, lon, { zoom: true, moved: true });
+  $("place-note").textContent =
+    `The pin is where dive-sites.net puts "${name}". That position comes from divers' logs and can be hundreds of metres out. Drag the pin to where you know the site is, then check what's nearby.`;
+}
 
 // ---- step 1: place ----------------------------------------------------------
 
@@ -393,6 +409,8 @@ for (const b of document.querySelectorAll("button.back"))
   b.onclick = () => show(b.dataset.to);
 
 $("start-again").onclick = () => {
+  state.arrivalName = "";
+  $("place-note").textContent = "";
   state.mode = null;
   state.target = null;
   state.plan = null;
@@ -433,6 +451,9 @@ async function start() {
     return;
   }
   state.extractReady = mapController.loadExtract();
+  mapController.loadTodo(
+    new URLSearchParams(location.search).get("todo") || TODO_URL,
+  );
   const params = new URLSearchParams(location.search);
   const ref = params.get("osm");
   // A dive log can pass the dive's depth and date; the diver can change either.
