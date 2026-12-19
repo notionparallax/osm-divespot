@@ -45,17 +45,15 @@ export function sliderFromConfidence(confidence, { min, max }) {
   );
 }
 
-// Return the features at or above a confidence, busiest first.
-export function visibleTodo(features, minConfidence) {
+// Return the features at or above a confidence, busiest first, leaving out
+// any whose ids are in hidden (sites mapped in this browser session).
+export function visibleTodo(features, minConfidence, hidden = new Set()) {
   return features
-    .filter((f) => (f.properties?.confidence ?? 0) >= minConfidence)
+    .filter(
+      (f) =>
+        (f.properties?.confidence ?? 0) >= minConfidence && !hidden.has(f.id),
+    )
     .sort((a, b) => b.properties.confidence - a.properties.confidence);
-}
-
-// Ring radius in pixels: bigger for sites more divers have logged.
-export function ringRadius(confidence) {
-  const r = 4 + 2 * Math.log10(Math.max(confidence, 1));
-  return Math.min(Math.max(r, 4), 10);
 }
 
 // Describe a distance for a popup: "350 m" or "1.4 km".
@@ -69,5 +67,5 @@ export function formatDistance(metres) {
 // and name, as a dive log's link would pass them.
 export function arrivalFromTodo(feature) {
   const [lon, lat] = feature.geometry.coordinates;
-  return { lat, lon, name: feature.properties.name || "" };
+  return { id: feature.id, lat, lon, name: feature.properties.name || "" };
 }

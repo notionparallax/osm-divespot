@@ -9,7 +9,6 @@ import {
   confidenceFromSlider,
   confidenceRange,
   formatDistance,
-  ringRadius,
   sliderFromConfidence,
   visibleTodo,
 } from "../docs/js/todo.js";
@@ -70,10 +69,13 @@ test("only sites at or above the minimum are shown, busiest first", () => {
   assert.equal(features[0].properties.confidence, 5, "input isn't reordered");
 });
 
-test("rings grow with confidence, within limits", () => {
-  assert.equal(ringRadius(1), 4);
-  assert.ok(ringRadius(100) > ringRadius(10));
-  assert.equal(ringRadius(1e9), 10);
+test("sites mapped in this session are left out", () => {
+  assert.deepEqual(
+    visibleTodo(features, 15, new Set(["dive-sites.net/2"])).map(
+      (f) => f.properties.confidence,
+    ),
+    [40, 15],
+  );
 });
 
 test("distances read naturally", () => {
@@ -83,6 +85,7 @@ test("distances read naturally", () => {
 
 test("a ring gives the editor its position and name", () => {
   assert.deepEqual(arrivalFromTodo(site(9, 20, "Shark Point")), {
+    id: "dive-sites.net/9",
     lat: -33.91,
     lon: 151.26,
     name: "Shark Point",

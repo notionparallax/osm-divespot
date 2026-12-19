@@ -8,7 +8,6 @@ import {
   confidenceFromSlider,
   confidenceRange,
   formatDistance,
-  ringRadius,
   sliderFromConfidence,
   visibleTodo,
 } from "./todo.js";
@@ -52,6 +51,18 @@ export function createMapController({
   const todoRenderer = L.canvas({ pane: "todo" });
   const todoLayer = L.layerGroup().addTo(map);
   let todo = [];
+  let todoMin = 0;
+  // Sites saved from a ring in this browser session. They stay hidden until
+  // the tab closes, by which time the next extract will have caught up.
+  const todoDone = new Set(readTodoDone());
+
+  function readTodoDone() {
+    try {
+      return JSON.parse(sessionStorage.getItem("osm-divespot-todo-done")) || [];
+    } catch {
+      return [];
+    }
+  }
 
   function storedBase() {
     try {
@@ -207,14 +218,16 @@ export function createMapController({
   }
 
   function drawTodo(minConfidence) {
+    todoMin = minConfidence;
     todoLayer.clearLayers();
-    const shown = visibleTodo(todo, minConfidence);
+    const shown = visibleTodo(todo, minConfidence, todoDone);
     // Draw the busiest last, so they sit on top where rings overlap.
     for (const f of [...shown].reverse()) {
       const [lon, lat] = f.geometry.coordinates;
+      // The same size as the OpenStreetMap dots.
       L.circleMarker([lat, lon], {
         renderer: todoRenderer,
-        radius: ringRadius(f.properties.confidence),
+        radius: 4,
         weight: 2,
         color: "#e07b00",
         fill: true,
@@ -273,6 +286,20 @@ export function createMapController({
     drawTodo(start);
   }
 
+  // Hide a ring once its site has been saved to OpenStreetMap.
+  function hideTodo(id) {
+    todoDone.add(id);
+    try {
+      sessionStorage.setItem(
+        "osm-divespot-todo-done",
+        JSON.stringify([...todoDone]),
+      );
+    } catch {
+      /* not important */
+    }
+    if (todo.length) drawTodo(todoMin);
+  }
+
   function extractElements() {
     return (extract?.features || []).map((f) => {
       const [type, id] = f.id.split("/");
@@ -313,6 +340,7 @@ export function createMapController({
   return {
     clearNearby: () => nearbyLayer.clearLayers(),
     extractElements,
+    hideTodo,
     loadExtract,
     loadTodo,
     setPin,

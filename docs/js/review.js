@@ -129,6 +129,7 @@ export function createReviewController(state) {
         ${closeWarning}
         ${state.server === "live" ? '<p class="muted">It will appear in the daily extract, and so in Subsurface, within a day.</p>' : '<p class="muted">This was a test edit. Nothing changed in the real map.</p>'}`;
       show("step-done");
+      state.onSaved?.();
     } catch (err) {
       $("review-error").textContent = err.message;
     } finally {

@@ -44,6 +44,7 @@ const state = {
   arrivalName: "", // from a dive log's link: ?name=
   arrivalDepth: "", // ?depth= or ?maxdepth=
   arrivalDate: "", // ?date=, the day of the dive
+  todoId: null, // the ring this edit started from, if any
   plan: null, // what the review step will save
   around: null, // tags of mapped areas the pin is inside, or null if unknown
 };
@@ -102,7 +103,8 @@ const syncPinInteraction = () => mapController.syncPinInteraction();
 // AI-generated (Claude): start adding a site from a ring on the map. Its
 // position comes from divers' logs, so the diver is asked to move the pin
 // to where the site really is before searching nearby.
-function startFromTodo({ lat, lon, name }) {
+function startFromTodo({ id, lat, lon, name }) {
+  state.todoId = id;
   state.mode = null;
   state.target = null;
   state.plan = null;
@@ -408,7 +410,14 @@ $("leave-note").onclick = () => {
 for (const b of document.querySelectorAll("button.back"))
   b.onclick = () => show(b.dataset.to);
 
+// A site saved to the live map from a ring needn't show as still to map.
+state.onSaved = () => {
+  if (state.server === "live" && state.todoId)
+    mapController.hideTodo(state.todoId);
+};
+
 $("start-again").onclick = () => {
+  state.todoId = null;
   state.arrivalName = "";
   $("place-note").textContent = "";
   state.mode = null;
