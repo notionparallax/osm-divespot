@@ -241,7 +241,10 @@ export function createMapController({
 
   async function loadTodo(url) {
     try {
-      todo = (await (await fetch(url)).json()).features || [];
+      const response = await fetch(url);
+      // No list yet is normal, for example before the first daily run.
+      if (response.status === 404) return;
+      todo = (await response.json()).features || [];
     } catch (err) {
       toast(`Couldn't load the sites still to map: ${err.message}`);
       return;
