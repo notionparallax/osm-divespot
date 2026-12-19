@@ -73,9 +73,10 @@ fieldset.field { border: 0; padding: 0; }
 .legend { margin-top: 20px; font-size: 13px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px; vertical-align: -1px; }
 .dot:first-child { margin-left: 0; }
-.dot.named { background: var(--named); }
-.dot.unnamed { background: var(--bg); border: 2px solid var(--unnamed); }
-.dot.check { background: var(--check); }
+.dot.site { background: var(--named); }
+.dot.entry { background: var(--feature); }
+.dot.attraction { width: 6px; height: 6px; background: #fff; border: 1px solid #5c6670; vertical-align: 0; }
+.dot.hollow { background: transparent; border: 2px solid var(--named); }
 .dot.todo { background: transparent; border: 2px solid var(--check); }
 #todo-slider { width: 100%; }
 #place-note:empty { display: none; }

@@ -2,6 +2,7 @@
 
 import { EXTRACT_URL } from "./config.js";
 import { byId, displayName, escapeHtml as esc, toast } from "./ui.js";
+import { needsDiver, siteMarkerStyle } from "./sitestyle.js";
 import {
   DEFAULT_MIN_CONFIDENCE,
   arrivalFromTodo,
@@ -124,10 +125,10 @@ export function createMapController({
     const tags = feature.properties.tags || {};
     const [type, id] = feature.id.split("/");
     const div = document.createElement("div");
-    const needsCheck = (tags.verified || "").toLowerCase().startsWith("no");
+    const why = needsDiver(tags);
     div.innerHTML = `<strong>${esc(displayName(tags))}</strong><br>
       <a href="https://www.openstreetmap.org/${esc(type)}/${esc(id)}" target="_blank" rel="noopener">${esc(feature.id)}</a>
-      ${needsCheck ? "<br>Needs checking: from an old import." : ""}`;
+      ${why ? `<br>${esc(why)}` : ""}`;
     if (getServer() === "live") {
       const button = document.createElement("button");
       button.textContent = "Check or correct this site";
@@ -152,35 +153,8 @@ export function createMapController({
       L.geoJSON(extract, {
         pointToLayer: (f, latlng) => {
           const tags = f.properties.tags || {};
-          const needsCheck = (tags.verified || "")
-            .toLowerCase()
-            .startsWith("no");
-          return L.circleMarker(
-            latlng,
-            needsCheck
-              ? {
-                  radius: 5,
-                  weight: 1,
-                  color: "#fff",
-                  fillColor: "#e07b00",
-                  fillOpacity: 0.95,
-                }
-              : tags.name
-                ? {
-                    radius: 4,
-                    weight: 1,
-                    color: "#fff",
-                    fillColor: "#1769aa",
-                    fillOpacity: 0.85,
-                  }
-                : {
-                    radius: 4,
-                    weight: 2,
-                    color: "#8a8f94",
-                    fillColor: "#fff",
-                    fillOpacity: 1,
-                  },
-          );
+          // AI-generated (Claude): colour by kind, hollow if it needs a diver.
+          return L.circleMarker(latlng, siteMarkerStyle(tags));
         },
         onEachFeature: (f, layer) => layer.bindPopup(() => extractPopup(f)),
       }).addTo(map);
