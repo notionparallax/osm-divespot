@@ -100,7 +100,21 @@ test("dive site and feature tests", () => {
   assert.equal(featureKind({ natural: "spring" }), "spring");
   assert.equal(featureKind({ waterway: "access_point" }), "entry");
   assert.equal(featureKind({ leisure: "slipway" }), "slipway");
-  assert.equal(featureKind({ leisure: "swimming_pool" }), "pool");
+  assert.equal(
+    featureKind({ leisure: "swimming_pool", name: "Clovelly Pool" }),
+    "pool",
+  );
+  assert.equal(featureKind({ leisure: "swimming_area" }), "pool");
+  // A pool traced from imagery with nothing else is usually a back garden.
+  assert.equal(featureKind({ leisure: "swimming_pool" }), null);
+  assert.equal(
+    featureKind({ leisure: "swimming_pool", access: "private", name: "Ours" }),
+    null,
+  );
+  assert.equal(
+    featureKind({ leisure: "swimming_pool", access: "customers" }),
+    "pool",
+  );
   assert.equal(featureKind({ leisure: "sports_centre" }), null);
   assert.equal(featureKind({ highway: "residential" }), null);
 });

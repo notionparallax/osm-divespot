@@ -49,8 +49,24 @@ export function featureKind(tags) {
   if (tags.waterway === "access_point") return "entry";
   if (tags.man_made === "pier") return "pier";
   if (tags.leisure === "slipway") return "slipway";
-  if (["swimming_pool", "swimming_area"].includes(tags.leisure)) return "pool";
+  if (tags.leisure === "swimming_area") return "pool";
+  if (tags.leisure === "swimming_pool" && isPublicPool(tags)) return "pool";
   return null;
+}
+
+// AI-generated (Claude)
+const OPEN_ACCESS = ["yes", "public", "permissive", "customers", "members"];
+
+/**
+ * Whether a swimming pool is one divers might use, rather than someone's
+ * back garden. Back-garden pools are mostly traced from imagery with no
+ * name, operator or access tag, so a pool needs one of those to count.
+ */
+export function isPublicPool(tags) {
+  if (["private", "no"].includes(tags.access)) return false;
+  return Boolean(
+    tags.name || tags.operator || OPEN_ACCESS.includes(tags.access),
+  );
 }
 
 /**
@@ -150,7 +166,10 @@ export function overpassQuery(lat, lon) {
   nw(around:${FEATURE_RADIUS_M},${at})["natural"~"^(water|beach|reef|cave_entrance|spring|sinkhole)$"];
   nw(around:${FEATURE_RADIUS_M},${at})["waterway"="access_point"];
   nw(around:${FEATURE_RADIUS_M},${at})["man_made"="pier"];
-  nw(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_pool|swimming_area|slipway)$"];
+  nw(around:${FEATURE_RADIUS_M},${at})["leisure"~"^(swimming_area|slipway)$"];
+  nw(around:${FEATURE_RADIUS_M},${at})["leisure"="swimming_pool"]["name"];
+  nw(around:${FEATURE_RADIUS_M},${at})["leisure"="swimming_pool"]["operator"];
+  nw(around:${FEATURE_RADIUS_M},${at})["leisure"="swimming_pool"]["access"~"^(yes|public|permissive|customers|members)$"];
 )->.near;
 is_in(${at})->.inside;
 (
