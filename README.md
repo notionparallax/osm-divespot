@@ -13,13 +13,13 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 3. **Choose one:**
    - confirm or correct an existing dive site;
    - add dive details to an existing access point, pier, cave entrance, sinkhole, spring or slipway node;
-   - add a new dive-site, entry or attraction point.
-4. **Fill in the form.** The fields depend on the kind of site.
+   - add a new dive site, attraction or way in or out.
+4. **Fill in the form.** The fields depend on what the pin is and what divers dive there; optional details are in expanders.
 5. **Review the exact tags,** then log in and save them as one changeset. Saving needs the diver to tick that they've dived the site or seen it themselves, and haven't copied it from a chart, guidebook or website, because every changeset says `source=survey`. Without that, or without an account, the diver can leave an OpenStreetMap note instead.
 
 ## Sites still to map
 
-Orange rings on the map are dive sites that divers log on [dive-sites.net](https://dive-sites.net) but that aren't in OpenStreetMap yet. The list comes from [osm-dive-data](https://github.com/notionparallax/osm-dive-data/blob/main/candidates/README.md), which compares them with OpenStreetMap every day. Bigger rings are sites with a higher confidence on dive-sites.net. The slider under the legend hides the ones below a confidence, starting at 15; it remembers where it was left.
+Orange rings on the map are dive sites that divers log on [dive-sites.net](https://dive-sites.net) but that aren't in OpenStreetMap yet. The list comes from [osm-dive-data](https://github.com/notionparallax/osm-dive-data/blob/main/candidates/README.md), which compares them with OpenStreetMap every day. The slider under the legend hides the ones below a confidence, starting at 15; it remembers where it was left.
 
 Clicking a ring shows its name, the other names divers have logged it under, and the nearest site already in OpenStreetMap. **Map this site** places the pin at dive-sites.net's position and fills in the name. That position comes from divers' logs and can be hundreds of metres out, so the diver moves the pin to where they know the site is before checking what's nearby. Nothing from dive-sites.net is saved unless the diver confirms it. Once the site is mapped, its ring disappears after the next daily run.
 
@@ -29,29 +29,39 @@ To test with a local list, add `?todo=` with its address, for example `?todo=tod
 
 ## Tagging
 
-The page uses these levels, with existing keys:
+This follows the [forum discussion](https://community.openstreetmap.org/t/dive-sites-telling-the-site-the-entry-and-the-things-divers-visit-underwater-apart/151208). A dive site is a way in and out of the water, plus the things divers go there to see. Usually that's one point. The form's first question, **What is this pin?**, picks one of three:
 
-| Level | Tagging |
+| Answer | Tagging |
 |---|---|
-| Dive site, where divers get in and dive in the same place, as on every boat dive | `scuba_diving:divespot=yes`, plus its own tags such as `historic=wreck` |
-| Entry point, a separate place where divers go in | `scuba_diving:divespot=entry`, with `scuba_diving:entry=shore`, `pier`, `steps` or `ladder`, and `waterway=access_point` |
-| Underwater feature, reached from a separate entry, such as the drums on a trail | `scuba_diving:divespot=attraction`, plus its own tags |
+| A dive site: what a diver would write in their logbook. The pin goes where divers get in, at the water's edge or where the boat drops them. | `scuba_diving:divespot=yes` |
+| Something to see on a dive, reached from somewhere else, such as the drums on a trail | `scuba_diving:divespot=attraction` |
+| A way in or out shared by several sites, or out only | `scuba_diving:divespot=access_point` |
 
-OSM-divespot edits points that describe dive entries, attractions and sites. It deliberately does not add `sport=scuba_diving` to whole lakes, beaches, reefs, seas or other large physical features. Mappers who want to classify an entire venue as a dive area should do that in a full OSM editor.
+Older edits used `divespot=entry`; the map reads it as `access_point`, and the page changes it to `access_point` whenever a diver saves something else on that point. More complex sites, such as one entry serving several dives, are left to full OSM editors.
 
-A site whose only entry is `boat` is always `yes`: the boat stops over it. An entry point reached from shore, a pier, steps or a ladder is also `waterway=access_point`, so put the pin where divers get into the water. Caves, caverns and flooded mine tunnels don't get it, because the water is below ground and the pin marks the entrance, not the waterline. Sinkholes and springs don't either, because the feature itself is the way in, and neither does a slipway, which is already one. A reef dive is `scuba_diving:type=reef`, but the point never gets `natural=reef` or `reef=*`: a reef is almost always bigger than a dive site, so it belongs on the reef's own area. A point never repeats a feature that an area around it already maps: an entry point in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
+**Getting in and out.** A dive site or a way in has `scuba_diving:entry=shore`, `boat`, `pier`, `steps` or `ladder` for how divers get in; steps and ladders also get `steps=yes` or `ladder=yes`. **Which way?** writes `scuba_diving:exit=no` for in only and `scuba_diving:exit=only` for out only (offered only for a way in or out); in and out is the default and writes nothing. Rules that change with the time or season go in `scuba_diving:exit:conditional` in a full editor; the form says so rather than asking for opening-hours syntax.
+
+A site whose only entry is `boat` is always `yes`: the boat stops over it. A site or way in reached from shore, a pier, steps or a ladder is also `waterway=access_point`, the general tag swimmers and kayakers share. Caves, caverns and flooded mine tunnels don't get it, because the water is below ground and the pin marks the entrance, not the waterline. Sinkholes and springs don't either, because the feature itself is the way in, and neither does a slipway, which is already one. A reef dive is `scuba_diving:type=reef`, but the point never gets `natural=reef` or `reef=*`: a reef is almost always bigger than a dive site, so it belongs on the reef's own area. A point never repeats a feature that an area around it already maps: a site in a lake tagged `water=sinkhole` doesn't get `natural=sinkhole`.
+
+**What divers dive and what water.** `scuba_diving:type` is what divers dive: `reef`, `wreck`, `wall`, `cave`, `cavern`, `mine` or `artificial`. Artificial is for anything made or placed by people that isn't a wreck, such as a sculpture or an artificial reef; older edits wrote `attraction`, which the page changes to `artificial` on save. `scuba_diving:waterbody` is the kind of water: `lagoon`, `lake`, `reservoir`, `river`, `quarry`, `sinkhole`, `spring` or `pool`, borrowing `water=*` values where one fits. Sea is the default and writes nothing, and the question isn't asked when the pin is inside a mapped lake or other water.
+
+**The bottom** uses the nautical chart scheme, so chart apps can read it too: `seamark:seabed_area:surface` is a semicolon list of `sand`, `mud`, `gravel`, `stones`, `rocky`, `coral`, `shells` and `lava`. What grows on it is a separate chart object: `seamark:seagrass:category=unspecified` (a species already given, such as `posidonia`, is kept) and `seamark:weed:category=kelp` or `sea_weed`. These go on the dive point as attributes, for divers. The page never writes `seamark:type`: a wreck is already `seamark:type=wreck`, and a node can have only one. On a node that is itself a charted seabed area, weed or seagrass patch, the form shows the field as read-only. Older edits wrote the bottom as `scuba_diving:bottom_type`; the page moves it to `seamark:seabed_area:surface` on save.
+
+OSM-divespot edits points that describe dive sites, attractions and ways in. It deliberately does not add `sport=scuba_diving` to whole lakes, beaches, reefs, seas or other large physical features. Mappers who want to classify an entire venue as a dive area should do that in a full OSM editor.
 
 The page also recognises `sport:scuba_diving=yes` as an existing indication that a physical feature supports scuba diving. It is not rewritten automatically: the primary feature tags on existing OSM objects are preserved.
 
 ### Useful first-pass data
 
-OSM-divespot favours adding useful, directly observed dive information over blocking a contribution because a surrounding reef, water body or shoreline has not yet been mapped as a perfect area. A new entry point may therefore begin as a standalone node. The form asks for it to be placed precisely at the waterline, and ideally a later edit will connect that node to an existing shoreline, pier or path. The nearby water or shore remains context and is not tagged as a dive venue by this tool.
+OSM-divespot favours adding useful, directly observed dive information over blocking a contribution because a surrounding reef, water body or shoreline has not yet been mapped as a perfect area. A new point may therefore begin as a standalone node. The form asks for it to be placed precisely at the waterline, and ideally a later edit will connect that node to an existing shoreline, pier or path. The nearby water or shore remains context and is not tagged as a dive venue by this tool.
 
 This is not permission to guess. Position and other saved facts still need to come from the diver's own visit, or from a note for a local mapper to verify.
 
-Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings.
+Access rules have their own keys rather than free text in `description`: `access`, `fee`, `reservation` (`required`, `recommended`, `yes` or `no`) and `website`, where divers find permits or bookings. They're under **Access and bookings** in the form. A wreck's history (`wreck:type`, `wreck:date_sunk`, and a `wikipedia` or `wikidata` link) is under **About the wreck**.
 
-Depth is written only as `scuba_diving:maxdepth`, in unsigned metres. The bottom is written as `scuba_diving:bottom_type`, a semicolon list of the words nautical charts use: `sand`, `mud`, `gravel`, `stones`, `rocky`, `coral`. That key is new. It follows a [2021 suggestion on the wiki talk page](https://wiki.openstreetmap.org/wiki/Talk:Tag:sport%3Dscuba_diving) that sand and rocks aren't dive "types".
+Depth is written only as `scuba_diving:maxdepth`, in unsigned metres.
+
+The form explains each question with a (?) tip, which opens on hover with a mouse or on a tap on a touch screen.
 
 The form is deliberately narrow. It records maximum depth rather than also asking for typical depth, and leaves optional information such as hazards and drift for mappers to add later in a full OSM editor. Keeping the workflow short is intended to make first-hand reporting easy without turning the page into a complete scuba-diving schema. (Who knows, that might come later if there's a lot of enthusiasm?)
 
@@ -59,7 +69,8 @@ The form is deliberately narrow. It records maximum depth rather than also askin
 
 The page changes only the tags matched by [`docs/editable-tags.txt`](docs/editable-tags.txt), one regular expression per line. Every other tag is shown read-only and sent back unchanged. So nautical chart tags (`seamark:*`, `depth`), addresses and opening hours are never touched. The code adds a few rules a pattern can't express:
 
-- `natural`, `sinkhole`, `historic` and `waterway` may be added, but never changed;
+- `natural`, `sinkhole`, `historic`, `waterway`, `steps` and `ladder` may be added, but never changed;
+- the `seamark:` seabed, seagrass and weed attributes are never changed on a node whose `seamark:type` is that object, and `seamark:type` itself is never written;
 - `verified` may only be removed (old imports say `verified=no, please check and del this tag`);
 - `sport` may only gain or lose `scuba_diving`, so `swimming;scuba_diving` stays intact.
 

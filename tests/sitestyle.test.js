@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   COLOURS,
+  describeAccess,
   misplacedName,
   needsDiver,
   siteKind,
@@ -65,4 +66,23 @@ test("names fall back to a ref, then a misplaced name", () => {
   assert.equal(displayName(trailDrum), "25");
   assert.equal(displayName(oldMansHat), "Old Man's Hat");
   assert.equal(displayName({}), "(no name)");
+});
+
+test("a way in or out is green whatever it's called, and needs no name", () => {
+  const steps = { "scuba_diving:divespot": "access_point" };
+  assert.equal(siteKind(steps), "entry");
+  assert.equal(needsDiver(steps), "");
+});
+
+test("direction is described in words", () => {
+  assert.equal(describeAccess({}), "");
+  assert.match(describeAccess({ "scuba_diving:exit": "no" }), /not out/);
+  assert.match(describeAccess({ "scuba_diving:exit": "only" }), /only get out/);
+  assert.match(
+    describeAccess({
+      "scuba_diving:exit": "only",
+      "scuba_diving:exit:conditional": "yes @ (May-Sep)",
+    }),
+    /only get out.*seasons differ/,
+  );
 });

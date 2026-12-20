@@ -1,19 +1,25 @@
 # Tags OSM-divespot may add, change or remove. Everything else is read-only:
 # the page shows it and sends it back exactly as it was.
 # One regular expression per line, matched against the whole key.
-# Extra rules in tags.js: natural, sinkhole, historic and waterway may be added but never changed,
-# verified may only be removed, and sport may only gain or lose scuba_diving.
+# Extra rules in tags.js: natural, sinkhole, historic, waterway, steps and ladder may be added but never changed,
+# verified may only be removed, sport may only gain or lose scuba_diving, and the seamark
+# attributes below are never changed on a node that is that chart object. seamark:type is never written.
+# scuba_diving:bottom_type is only ever removed, when it moves to seamark:seabed_area:surface.
 ^sport$
 ^name$
 ^name:[a-z]{2,3}(-[A-Za-z]+)*$
 ^description$
-^scuba_diving:(divespot|entry|type|maxdepth|bottom_type)$
+^scuba_diving:(divespot|entry|exit|type|waterbody|maxdepth|bottom_type)$
+^seamark:seabed_area:surface$
+^seamark:(seagrass|weed):category$
 ^historic$
 ^wreck:(type|date_sunk)$
 ^wiki(pedia|data)$
 ^natural$
 ^sinkhole$
 ^waterway$
+^steps$
+^ladder$
 ^(access|fee|reservation|website)$
 ^check_date$
 ^verified$

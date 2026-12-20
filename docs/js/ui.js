@@ -20,6 +20,35 @@ export function show(stepId) {
   byId("panel").scrollTop = 0;
 }
 
+// AI-generated (Claude): a (?) that explains an option. It opens on hover,
+// and on a click or tap (see setupTips), since touch screens have no hover.
+export const tip = (text) =>
+  `<span class="tip"><button type="button" class="tip-button" aria-label="What does this mean?" aria-expanded="false">?</button><span class="tip-text" role="tooltip">${escapeHtml(text)}</span></span>`;
+
+/** Open and close tips on click or tap; one open at a time, closed by a click elsewhere or Escape. */
+export function setupTips(root = document) {
+  const closeAll = (except) => {
+    for (const open of root.querySelectorAll(".tip.open")) {
+      if (open === except) continue;
+      open.classList.remove("open");
+      open.querySelector(".tip-button").setAttribute("aria-expanded", "false");
+    }
+  };
+  root.addEventListener("click", (e) => {
+    const button = e.target.closest?.(".tip-button");
+    if (!button) return closeAll();
+    // Inside a label, the click mustn't also tick the option.
+    e.preventDefault();
+    const tipElement = button.closest(".tip");
+    closeAll(tipElement);
+    const open = tipElement.classList.toggle("open");
+    button.setAttribute("aria-expanded", String(open));
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAll();
+  });
+}
+
 let toastTimer;
 export function toast(message) {
   const element = byId("toast");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 // AI-generated (Claude)
 // How a dive site from the extract is drawn. The colour says what it is:
-// blue for a dive site or area, green for an entry point, and a small white
+// blue for a dive site or area, green for a way in or out, and a small white
 // dot for an attraction, since a trail can have dozens close together. A
 // hollow marker needs a diver to look at it; a filled one is fine. Orange is
 // kept for the rings of sites still to map.
@@ -13,10 +13,11 @@ export const COLOURS = {
   attractionEdge: "#5c6670",
 };
 
-// What the element is, from scuba_diving:divespot.
+// What the element is, from scuba_diving:divespot. A shared way in or out
+// is access_point; older edits called it entry.
 export function siteKind(tags) {
   const divespot = tags["scuba_diving:divespot"];
-  if (divespot === "entry") return "entry";
+  if (divespot === "access_point" || divespot === "entry") return "entry";
   if (divespot === "attraction") return "attraction";
   return "site";
 }
@@ -36,9 +37,32 @@ export function needsDiver(tags) {
   if (tags.name || tags["name:en"]) return "";
   if (misplacedName(tags))
     return "Its name is in the wrong tag, scuba_diving:divespot.";
-  // A numbered marker on an underwater trail is fine with just a ref.
+  // A numbered marker on an underwater trail is fine with just a ref, and a
+  // way in or out needn't have a name at all.
   if (siteKind(tags) === "attraction" && tags.ref) return "";
+  if (siteKind(tags) === "entry") return "";
   return "It has no name yet.";
+}
+
+// AI-generated (Claude): which way divers can use a point, in words, or ""
+// for the usual in and out. Time rules are only mentioned, not decoded.
+export function describeAccess(tags) {
+  const exit = tags["scuba_diving:exit"];
+  const words =
+    exit === "no"
+      ? "Divers can get in here, but not out."
+      : exit === "only"
+        ? "Divers can only get out here."
+        : "";
+  const timed = Object.keys(tags).some((k) =>
+    /^scuba_diving:(exit|entry):conditional$/.test(k),
+  );
+  return [
+    words,
+    timed ? "Some times or seasons differ: see the tags in OpenStreetMap." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 // Leaflet circle marker options for a site.

@@ -3,27 +3,43 @@
 // Turns the diver's form answers into OpenStreetMap tags, and checks that a
 // change only touches tags the page is allowed to edit (editable-tags.txt).
 
-/** The kinds of dive site the form offers. */
+/** What divers dive, written to scuba_diving:type. */
 export const KINDS = {
   wreck: "Wreck",
   reef: "Reef",
   wall: "Wall",
   cave: "Cave, cavern, cenote, sinkhole or mine tunnels",
-  spring: "Spring",
-  lake: "Lake, quarry or open-pit mine",
-  beach: "Beach or shore",
-  pool: "Pool",
+  artificial: "Artificial: made or placed by people",
   other: "Other",
+};
+
+/**
+ * The kind of water, written to scuba_diving:waterbody. Sea is the default,
+ * so it writes nothing. Values follow water=* where one fits.
+ */
+export const WATERBODIES = {
+  "": "Sea or ocean",
+  lagoon: "Lagoon",
+  lake: "Lake",
+  reservoir: "Reservoir",
+  river: "River",
+  quarry: "Flooded quarry or mine pit",
+  sinkhole: "Sinkhole or cenote",
+  spring: "Spring",
+  pool: "Pool",
 };
 
 export const ENTRY_VALUES = ["shore", "boat", "pier", "steps", "ladder"];
 
 /**
- * Values of scuba_diving:divespot the form offers. yes: divers get in where
- * they dive, as on every boat dive. entry: a separate place where divers get
- * in. attraction: something divers swim to from a separate entry.
+ * Values of scuba_diving:divespot the form offers. yes: a dive site, with
+ * its pin where divers get in. attraction: something divers swim to during
+ * a dive. access_point: a way in or out shared by several sites, or out only.
  */
-export const LEVELS = ["yes", "entry", "attraction"];
+export const LEVELS = ["yes", "attraction", "access_point"];
+
+/** scuba_diving:exit: unset is in and out, no is in only, only is out only. */
+export const EXITS = ["", "no", "only"];
 
 /** Entries from land or a structure, which make a point a waterway=access_point. */
 export const ACCESS_POINT_ENTRIES = ["shore", "pier", "steps", "ladder"];
@@ -45,22 +61,42 @@ export function mappedAround(natural, around = []) {
   );
 }
 
-/** Form choices for the bottom, and the chart words each one writes. */
+/**
+ * Form choices for the bottom, and the chart words each one stands for,
+ * from seamark:seabed_area:surface. A choice writes its first word.
+ */
 export const BOTTOM_CHOICES = {
   sand: ["sand"],
-  mud: ["mud", "silt"],
+  mud: ["mud", "silt", "clay"],
   gravel: ["gravel", "pebbles"],
-  stones: ["stones", "boulders"],
+  stones: ["stones", "boulders", "cobbles"],
   rocky: ["rocky"],
   coral: ["coral"],
+  shells: ["shells"],
+  lava: ["lava"],
 };
 export const BOTTOM_LABELS = {
   sand: "Sand",
-  mud: "Mud or silt",
+  mud: "Mud, silt or clay",
   gravel: "Gravel or pebbles",
-  stones: "Stones or boulders",
+  stones: "Stones, cobbles or boulders",
   rocky: "Rock",
   coral: "Coral",
+  shells: "Shells",
+  lava: "Lava",
+};
+
+/** Where the seabed goes: the chart attribute, on a node without its own seabed_area type. */
+export const BOTTOM_KEY = "seamark:seabed_area:surface";
+const OLD_BOTTOM_KEY = "scuba_diving:bottom_type";
+export const SEAGRASS_KEY = "seamark:seagrass:category";
+export const WEED_KEY = "seamark:weed:category";
+
+/** What grows on the bottom: seagrass and weed are chart objects of their own. */
+export const GROWTH_LABELS = {
+  seagrass: "Seagrass",
+  kelp: "Kelp",
+  weed: "Other seaweed",
 };
 
 /** Read editable-tags.txt: one regular expression per line, # for comments. */
@@ -158,21 +194,54 @@ export function guessKind(tags) {
     ["cave", "cavern", "mine"].some((v) => type.includes(v))
   )
     return "cave";
-  if (tags.natural === "spring") return "spring";
   if (
-    tags.natural === "water" ||
-    type.includes("quarry") ||
-    type.includes("lake")
+    ["artificial", "attraction", "artificial_reef"].some((v) =>
+      type.includes(v),
+    )
   )
-    return "lake";
-  if (tags.natural === "beach") return "beach";
-  if (
-    ["swimming_pool", "sports_centre"].includes(tags.leisure) ||
-    type.includes("pool")
-  )
-    return "pool";
+    return "artificial";
   return "other";
 }
+
+/** Best guess at the kind of water from existing tags; "" for sea or unknown. */
+export function guessWaterbody(tags) {
+  const own = tags["scuba_diving:waterbody"];
+  if (own) return own;
+  const type = splitList(tags["scuba_diving:type"]);
+  for (const value of ["quarry", "lagoon", "lake", "river", "pool"])
+    if (type.includes(value)) return value;
+  if (tags.natural === "spring") return "spring";
+  if (tags.natural === "water" && tags.water in WATERBODIES) return tags.water;
+  if (tags.natural === "water") return "lake";
+  if (["swimming_pool", "sports_centre"].includes(tags.leisure)) return "pool";
+  return "";
+}
+
+/**
+ * Bring a dive point's tags up to date: divespot=entry becomes access_point,
+ * scuba_diving:bottom_type moves to the seabed chart attribute, and
+ * scuba_diving:type=attraction becomes artificial. Used whenever a diver
+ * saves, so old tags change only alongside an edit someone made.
+ */
+export function migrateTags(tags) {
+  const t = { ...tags };
+  if (t["scuba_diving:divespot"] === "entry")
+    t["scuba_diving:divespot"] = "access_point";
+  if (t[OLD_BOTTOM_KEY] !== undefined && chartObject(t) !== "seabed_area") {
+    if (t[BOTTOM_KEY] === undefined) t[BOTTOM_KEY] = t[OLD_BOTTOM_KEY];
+    delete t[OLD_BOTTOM_KEY];
+  }
+  const type = splitList(t["scuba_diving:type"]);
+  if (type.includes("attraction")) {
+    t["scuba_diving:type"] = [
+      ...new Set(type.map((v) => (v === "attraction" ? "artificial" : v))),
+    ].join(";");
+  }
+  return t;
+}
+
+/** The chart object a node already is, from seamark:type, or "". */
+export const chartObject = (tags) => tags["seamark:type"] || "";
 
 /** The form's starting values for an element, so untouched fields can be told apart from changed ones. */
 export function answersFromTags(tags) {
@@ -181,9 +250,13 @@ export function answersFromTags(tags) {
     const m = k.match(/^name:([a-z]{2,3}(?:-[A-Za-z]+)*)$/);
     if (m) names[m[1]] = v;
   }
-  const bottomWords = splitList(tags["scuba_diving:bottom_type"]);
+  const bottomWords = splitList(tags[BOTTOM_KEY] ?? tags[OLD_BOTTOM_KEY]);
+  const weeds = splitList(tags[WEED_KEY]);
   const type = splitList(tags["scuba_diving:type"]);
-  const divespot = tags["scuba_diving:divespot"];
+  const divespot =
+    tags["scuba_diving:divespot"] === "entry"
+      ? "access_point"
+      : tags["scuba_diving:divespot"];
   return {
     kind: guessKind(tags),
     level: LEVELS.includes(divespot) ? divespot : "",
@@ -192,10 +265,21 @@ export function answersFromTags(tags) {
     entry: splitList(tags["scuba_diving:entry"]).filter((v) =>
       ENTRY_VALUES.includes(v),
     ),
+    exit: EXITS.includes(tags["scuba_diving:exit"])
+      ? tags["scuba_diving:exit"]
+      : "",
+    waterbody: guessWaterbody(tags),
     maxdepth: tags["scuba_diving:maxdepth"] || "",
     bottom: Object.keys(BOTTOM_CHOICES).filter((c) =>
       BOTTOM_CHOICES[c].some((w) => bottomWords.includes(w)),
     ),
+    growth: [
+      ...(tags[SEAGRASS_KEY] ? ["seagrass"] : []),
+      ...(weeds.includes("kelp") ? ["kelp"] : []),
+      ...(weeds.some((w) => w !== "kelp") ? ["weed"] : []),
+    ],
+    // Read-only: a charted seabed, weed or seagrass object isn't the form's to change.
+    chart: chartObject(tags),
     description: tags.description || "",
     wreckType: tags["wreck:type"] || "",
     wreckYear: tags["wreck:date_sunk"] || "",
@@ -231,9 +315,10 @@ const setOrDelete = (tags, key, value) => {
 };
 
 /**
- * Tags for a dive site point: a new entry point or attraction, or an existing
- * dive site being corrected. `a` holds only the touched answers. Kind-specific
- * tags such as historic=wreck are added only where the key is absent.
+ * Tags for a dive site point: a new site, attraction or access point, or an
+ * existing one being corrected. `a` holds only the touched answers. Old tags
+ * are brought up to date first (migrateTags). Kind-specific tags such as
+ * historic=wreck are added only where the key is absent.
  */
 export function buildPointTags(
   existing,
@@ -247,7 +332,7 @@ export function buildPointTags(
     isNode = true,
   } = {},
 ) {
-  const t = { ...existing };
+  const t = migrateTags(existing);
   // An existing site keeps its sport and divespot unless the diver changes
   // them; a new point, or a mapped cave that's becoming a dive site, gains them.
   if (isNew || addSport) t.sport = addToList(t.sport, "scuba_diving");
@@ -266,32 +351,61 @@ export function buildPointTags(
   if (
     (isNew || "level" in a || "entry" in a) &&
     boatOnly(splitList(t["scuba_diving:entry"])) &&
-    ["entry", "attraction"].includes(t["scuba_diving:divespot"])
+    ["access_point", "attraction"].includes(t["scuba_diving:divespot"])
   ) {
     t["scuba_diving:divespot"] = "yes";
   }
+  if ("exit" in a) setOrDelete(t, "scuba_diving:exit", a.exit);
+  if ("waterbody" in a) setOrDelete(t, "scuba_diving:waterbody", a.waterbody);
   if ("maxdepth" in a)
     setOrDelete(
       t,
       "scuba_diving:maxdepth",
       a.maxdepth === "" ? "" : normaliseDepth(a.maxdepth),
     );
-  if ("bottom" in a) {
-    // Each form choice writes its first chart word, e.g. "mud or silt" writes mud.
+  // The seabed and what grows on it are chart attributes, written for divers
+  // on a node that isn't already that chart object: a charted seabed area,
+  // weed or seagrass patch is left alone, and seamark:type is never written.
+  const chart = chartObject(t);
+  if ("bottom" in a && chart !== "seabed_area") {
+    // Each form choice writes its first chart word, e.g. "mud, silt or clay" writes mud.
     setOrDelete(
       t,
-      "scuba_diving:bottom_type",
+      BOTTOM_KEY,
       a.bottom
         .filter((c) => c in BOTTOM_CHOICES)
         .map((c) => BOTTOM_CHOICES[c][0])
         .join(";"),
     );
   }
+  if ("growth" in a) {
+    if (chart !== "seagrass") {
+      // Keep a species already given, such as posidonia.
+      setOrDelete(
+        t,
+        SEAGRASS_KEY,
+        a.growth.includes("seagrass") ? t[SEAGRASS_KEY] || "unspecified" : "",
+      );
+    }
+    if (chart !== "weed") {
+      const others = splitList(t[WEED_KEY]).filter((w) => w !== "kelp");
+      const weeds = [
+        ...(a.growth.includes("kelp") ? ["kelp"] : []),
+        ...(a.growth.includes("weed")
+          ? others.length
+            ? others
+            : ["sea_weed"]
+          : []),
+      ];
+      setOrDelete(t, WEED_KEY, weeds.join(";"));
+    }
+  }
 
   // Kind-specific tags are written only when the diver chose the kind, or for a new point.
   const kind = a.kind || (isNew ? "other" : null);
   const level = t["scuba_diving:divespot"];
-  const isEntry = level === "entry" || level === "yes";
+  // Where divers get in: a dive site's pin, or a shared way in or out.
+  const isEntry = level === "access_point" || level === "yes";
   const addAbsent = (key, value) => {
     if (t[key] !== undefined) return;
     if (key === "natural" && mappedAround(value, around)) return;
@@ -314,7 +428,7 @@ export function buildPointTags(
   // to be one: natural=reef belongs on the reef's own area.
   if (kind === "reef") addType("reef");
   if (kind === "wall") addType("wall");
-  if (kind === "pool") addType("pool");
+  if (kind === "artificial") addType("artificial");
   // Overhead sites: a cave or cavern is entered through a cave entrance; a
   // cenote or other sinkhole is natural=sinkhole, and the wiki files cenotes
   // under sinkhole=pit.
@@ -336,7 +450,13 @@ export function buildPointTags(
   } else if (!kind && a.cave && guessKind(existing) === "cave") {
     overhead(a.cave);
   }
-  if (kind === "spring" && isEntry) addAbsent("natural", "spring");
+  if (a.waterbody === "spring" && isEntry) addAbsent("natural", "spring");
+  // Steps and ladders are also general tags that swimmers' apps read.
+  if ((isNew || "entry" in a) && isEntry) {
+    const entries = splitList(t["scuba_diving:entry"]);
+    if (entries.includes("steps")) addAbsent("steps", "yes");
+    if (entries.includes("ladder")) addAbsent("ladder", "yes");
+  }
 
   if ("wreckType" in a) setOrDelete(t, "wreck:type", a.wreckType);
   if ("wreckYear" in a) {
@@ -357,11 +477,12 @@ export function buildPointTags(
   }
   applyPointAnswers(t, a);
 
-  // A separate entry from land or a structure is where divers get into the
-  // water: waterway=access_point. Not where the water is below ground, in a
-  // cave, cavern or mine, since the point marks the entrance and not the
-  // waterline; not on a sinkhole or spring, which is the way in already; not
-  // for a boat dive, which is yes; and not on a way, such as a pier drawn as an area.
+  // A dive site's pin or a shared way in, reached from land or a structure, is
+  // where divers get into the water: waterway=access_point, which swimmers
+  // and kayakers share. Not where the water is below ground, in a cave,
+  // cavern or mine, since the point marks the entrance and not the waterline;
+  // not on a sinkhole or spring, which is the way in already; not for a
+  // boat-only dive; and not on a way, such as a pier drawn as an area.
   const touchedEntry = isNew || "level" in a || "entry" in a || "kind" in a;
   const underground = splitList(t["scuba_diving:type"]).some((v) =>
     ["cave", "cavern", "mine"].includes(v),
@@ -371,7 +492,7 @@ export function buildPointTags(
   if (
     touchedEntry &&
     isNode &&
-    level === "entry" &&
+    isEntry &&
     !viaFeature &&
     t.leisure !== "slipway" &&
     splitList(t["scuba_diving:entry"]).some((v) =>
@@ -418,17 +539,29 @@ export function normaliseWebsite(text) {
 /**
  * Throw if the change from `before` to `after` touches anything it mustn't:
  * a key off the allowlist, a changed natural or historic value, a written
- * `verified`, or a `sport` list that lost or gained anything but scuba_diving.
+ * `verified`, a `sport` list that lost or gained anything but scuba_diving,
+ * or the attributes of a charted object, such as the surface of a node
+ * that is itself a seamark:type=seabed_area.
  */
 export function checkChange(before, after, allowlist) {
   const problems = [];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const chart = chartObject(before);
   for (const key of keys) {
     if (before[key] === after[key]) continue;
     if (!isEditable(key, allowlist))
       problems.push(`${key} is not on the allowlist`);
+    else if (chart && key.startsWith(`seamark:${chart}:`))
+      problems.push(`${key} is chart data on a seamark:type=${chart}`);
   }
-  for (const key of ["natural", "sinkhole", "historic", "waterway"]) {
+  for (const key of [
+    "natural",
+    "sinkhole",
+    "historic",
+    "waterway",
+    "steps",
+    "ladder",
+  ]) {
     if (before[key] !== undefined && before[key] !== after[key])
       problems.push(`${key} may be added but not changed`);
   }

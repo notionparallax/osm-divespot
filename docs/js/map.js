@@ -2,7 +2,7 @@
 
 import { EXTRACT_URL } from "./config.js";
 import { byId, displayName, escapeHtml as esc, toast } from "./ui.js";
-import { needsDiver, siteMarkerStyle } from "./sitestyle.js";
+import { describeAccess, needsDiver, siteMarkerStyle } from "./sitestyle.js";
 import { reportUrl } from "./report.js";
 import {
   DEFAULT_MIN_CONFIDENCE,
@@ -132,8 +132,10 @@ export function createMapController({
     const [type, id] = feature.id.split("/");
     const div = document.createElement("div");
     const why = needsDiver(tags);
+    const access = describeAccess(tags);
     div.innerHTML = `<strong>${esc(displayName(tags))}</strong><br>
       <a href="https://www.openstreetmap.org/${esc(type)}/${esc(id)}" target="_blank" rel="noopener">${esc(feature.id)}</a>
+      ${access ? `<br>${esc(access)}` : ""}
       ${why ? `<br>${esc(why)}` : ""}
       <br>${reportLink({ id: feature.id, name: tags.name || "", lat: feature.geometry.coordinates[1], lon: feature.geometry.coordinates[0] })}`;
     if (getServer() === "live") {

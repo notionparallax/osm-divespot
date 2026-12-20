@@ -20,6 +20,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Fields hidden by an earlier answer stay hidden, whatever their display. */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { display: flex; flex-direction: column; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--text); background: var(--bg); }
 header { background: var(--bar); color: var(--bar-text); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
@@ -64,6 +66,18 @@ button.link { border: 0; background: none; color: var(--accent); padding: 0; mar
 fieldset.field { border: 0; padding: 0; }
 .choices label { display: inline-block; margin: 2px 14px 2px 0; font-weight: normal; }
 .choices.stacked label { display: block; }
+/* Expanders for optional detail. */
+details.field > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details.field[open] > summary { margin-bottom: 4px; }
+/* (?) tips: open on hover, or on a click or tap (.open), and sit under the
+   field or option they explain so they never spill out of the panel. */
+.field > span, .field > legend, .choices.stacked label { position: relative; }
+.field > legend { width: 100%; }
+.tip { display: inline; }
+.tip-button { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; margin: 0 0 0 4px; border-radius: 50%; font-size: 12px; line-height: 1; vertical-align: 1px; color: var(--muted); background: var(--bg); }
+.tip-text { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin-top: 2px; padding: 8px 10px; font-size: 13px; font-weight: normal; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.tip.open .tip-text { display: block; }
+@media (hover: hover) { .tip:hover .tip-text { display: block; } }
 .name-row { display: flex; gap: 6px; margin-bottom: 6px; }
 .name-row input.lang { width: 64px; flex: none; }
 .name-row input.value { flex: 1; }

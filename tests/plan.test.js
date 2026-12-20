@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildChangePlan } from "../docs/js/plan.js";
+import { validNewPoint } from "../docs/js/forms.js";
 import {
   answersFromTags,
   KINDS,
@@ -110,7 +111,7 @@ test("new and existing points make the expected transition", () => {
     pointAnswers: pointAnswers(feature.tags, {
       kind: "cave",
       cave: "cave",
-      level: "entry",
+      level: "yes",
     }),
     date,
     allowlist,
@@ -138,10 +139,7 @@ test("every offered kind and placement builds a valid tag transition", () => {
     reef: { "scuba_diving:type": "reef" },
     wall: { "scuba_diving:type": "wall" },
     cave: { natural: "cave_entrance", "scuba_diving:type": "cave" },
-    spring: { natural: "spring" },
-    lake: {},
-    beach: {},
-    pool: { "scuba_diving:type": "pool" },
+    artificial: { "scuba_diving:type": "artificial" },
     other: {},
   };
   for (const kind of Object.keys(KINDS)) {
@@ -166,4 +164,65 @@ test("every offered kind and placement builds a valid tag transition", () => {
       }
     }
   }
+});
+
+test("bringing old tags up to date isn't a change on its own", () => {
+  const old = {
+    type: "node",
+    id: 3,
+    version: 2,
+    lat: pin.lat,
+    lon: pin.lon,
+    tags: {
+      name: "Old steps",
+      sport: "scuba_diving",
+      "scuba_diving:divespot": "entry",
+    },
+  };
+  const start = { point: answersFromTags(old.tags) };
+  assert.throws(
+    () =>
+      buildChangePlan({
+        mode: "existing",
+        pin,
+        target: old,
+        start,
+        around: [],
+        pointAnswers: pointAnswers(old.tags),
+        allowlist,
+      }),
+    /Nothing has changed/,
+  );
+  const renamed = buildChangePlan({
+    mode: "existing",
+    pin,
+    target: old,
+    start,
+    around: [],
+    pointAnswers: pointAnswers(old.tags, { name: "Clovelly steps" }),
+    allowlist,
+  });
+  assert.equal(renamed.modify[0].tags["scuba_diving:divespot"], "access_point");
+});
+
+test("a new attraction or way in may go without a name", () => {
+  const plan = buildChangePlan({
+    mode: "new",
+    pin,
+    start: { point: answersFromTags({}) },
+    around: [],
+    pointAnswers: pointAnswers({}, { level: "attraction", name: "" }),
+    date,
+    allowlist,
+  });
+  assert.equal(plan.comment, "Add dive attraction");
+  assert.throws(
+    () => validNewPoint({ level: "yes", name: " ", names: {} }),
+    /needs a name/,
+  );
+  assert.throws(
+    () => validNewPoint({ level: "", name: "X", names: {} }),
+    /Say what the pin is/,
+  );
+  validNewPoint({ level: "access_point", name: "", names: {} });
 });

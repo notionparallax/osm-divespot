@@ -15,6 +15,7 @@ import {
 } from "./tags.js";
 import {
   collectAnswers,
+  LEVEL_MISSING,
   nameRow,
   pointFields,
   readOnlyTable,
@@ -25,6 +26,7 @@ import {
   byId as $,
   displayName,
   escapeHtml as esc,
+  setupTips,
   show,
   toast,
 } from "./ui.js";
@@ -231,12 +233,16 @@ function renderDetails() {
     note,
   ) => `<label class="field"><span>When you dived it${note}</span>
     <input type="date" id="dived-on" value="${esc(state.arrivalDate || today())}" max="${today()}"></label>`;
+  // Inside a mapped lake or other water, the water already says what kind it is.
+  const fieldOptions = {
+    insideWater: (state.around || []).some((tags) => tags.natural === "water"),
+  };
   if (state.mode === "new") {
     $("details-title").textContent = "3. About the new dive site";
     state.start.point = answersFromTags({});
     html =
       divedOn("") +
-      `<div data-scope="point">${pointFields({ ...state.start.point, name: state.arrivalName, maxdepth: state.arrivalDepth })}</div>`;
+      `<div data-scope="point">${pointFields({ ...state.start.point, name: state.arrivalName, maxdepth: state.arrivalDepth }, fieldOptions)}</div>`;
   } else if (state.mode === "existing") {
     const t = state.target;
     $("details-title").textContent = `3. ${displayName(t.tags)}`;
@@ -249,7 +255,7 @@ function renderDetails() {
       ${t.type === "node" ? "Drag the pin if the position is wrong." : "Its position can't be moved here."}</p>
       <label class="field"><input type="checkbox" id="confirmed"> I've dived here, and the position, name and kind are right</label>
       ${divedOn(", saved if you tick the box above")}
-      <div data-scope="point">${pointFields({ ...state.start.point, maxdepth: state.start.point.maxdepth || state.arrivalDepth })}</div>
+      <div data-scope="point">${pointFields({ ...state.start.point, maxdepth: state.start.point.maxdepth || state.arrivalDepth }, fieldOptions)}</div>
       <h3>All tags on this element now</h3>${readOnlyTable(t.tags, state.allowlist)}
       <div class="note-box"><p class="muted">Can't find it, or it isn't a dive site? Don't delete it: leave a note for local mappers.</p>
       <textarea id="problem-text" placeholder="What's wrong, for example: no dive site here, the entry is 200 m north"></textarea>
@@ -267,6 +273,21 @@ function renderDetails() {
   };
   kindSelect?.addEventListener("change", syncKind);
   syncKind();
+  // AI-generated (Claude): show the fields for what the pin is. With no
+  // answer yet, everything shows, so a new form isn't empty.
+  const syncLevel = () => {
+    const level = form.querySelector("input[name=level]:checked")?.value;
+    for (const block of form.querySelectorAll(".level-only"))
+      block.hidden =
+        Boolean(level) && !block.dataset.levels.split(" ").includes(level);
+    // "Out only" is for a shared way in or out; a hidden choice can't stay picked.
+    const exit = form.querySelector("input[name=exit]:checked");
+    if (exit?.closest(".level-only[hidden]"))
+      form.querySelector('input[name=exit][value=""]').checked = true;
+  };
+  for (const input of form.querySelectorAll("input[name=level]"))
+    input.addEventListener("change", syncLevel);
+  syncLevel();
   const addName = form.querySelector("#add-name");
   if (addName)
     addName.onclick = () =>
@@ -280,8 +301,10 @@ function renderDetails() {
         const entries = [
           ...scope.querySelectorAll("input[name=entry]:checked"),
         ].map((i) => i.value);
-        if (boatOnly(entries))
+        if (boatOnly(entries)) {
           scope.querySelector("input[name=level][value=yes]").checked = true;
+          syncLevel();
+        }
       });
     }
   }
@@ -304,9 +327,7 @@ function planChanges() {
     !isDiveSite(state.target.tags) &&
     !pointAnswers.level
   ) {
-    throw new Error(
-      "Say where the pin is: where divers go in, on the thing they visit, or both.",
-    );
+    throw new Error(LEVEL_MISSING);
   }
   const confirmed = state.mode === "existing" && $("confirmed").checked;
   return buildChangePlan({
@@ -449,6 +470,7 @@ function setupServerSelect() {
 
 async function start() {
   setupServerSelect();
+  setupTips();
   try {
     state.allowlist = parseAllowlist(
       await (await fetch("editable-tags.txt")).text(),

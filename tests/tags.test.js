@@ -14,6 +14,8 @@ import {
   checkChange,
   diffTags,
   guessKind,
+  guessWaterbody,
+  migrateTags,
   normaliseWebsite,
   parseDiveDate,
   today,
@@ -51,6 +53,13 @@ test("allowlist protects chart, depth and contact tags", () => {
     "name:zh-Hant",
     "scuba_diving:maxdepth",
     "scuba_diving:bottom_type",
+    "scuba_diving:exit",
+    "scuba_diving:waterbody",
+    "seamark:seabed_area:surface",
+    "seamark:seagrass:category",
+    "seamark:weed:category",
+    "steps",
+    "ladder",
     "check_date",
     "wikipedia",
   ]) {
@@ -120,7 +129,7 @@ test("a new wreck point gets the wreck tags, and a boat dive is the site itself"
     name: "SS Yongala",
     "scuba_diving:entry": "boat",
     "scuba_diving:maxdepth": "28",
-    "scuba_diving:bottom_type": "sand;mud",
+    "seamark:seabed_area:surface": "sand;mud",
     historic: "wreck",
     "scuba_diving:type": "wreck",
     "wreck:type": "ship",
@@ -133,7 +142,7 @@ test("a new wreck point gets the wreck tags, and a boat dive is the site itself"
 test("a new cave entry point gets natural=cave_entrance; a cavern says so", () => {
   const tags = buildPointTags(
     {},
-    { kind: "cave", level: "entry", name: "Eagle's Nest", cave: "cavern" },
+    { kind: "cave", level: "yes", name: "Eagle's Nest", cave: "cavern" },
     { isNew: true },
   );
   assert.equal(tags.natural, "cave_entrance");
@@ -143,7 +152,7 @@ test("a new cave entry point gets natural=cave_entrance; a cavern says so", () =
 test("a boat reef is the site, but never claims to be the reef", () => {
   const boat = buildPointTags(
     {},
-    { kind: "reef", level: "entry", name: "Cheese Bommie", entry: ["boat"] },
+    { kind: "reef", level: "yes", name: "Cheese Bommie", entry: ["boat"] },
     { isNew: true },
   );
   assert.equal(boat["scuba_diving:divespot"], "yes");
@@ -151,7 +160,8 @@ test("a boat reef is the site, but never claims to be the reef", () => {
   assert.equal(boat.natural, undefined);
   assert.equal(boat.reef, undefined);
   checkChange({}, boat, allowlist);
-  // An existing entry-level site keeps its level until the diver touches level or entry.
+  // An old divespot=entry becomes access_point on any edit, and a boat-only
+  // one becomes the site itself once the diver touches the level or entry.
   const old = {
     sport: "scuba_diving",
     "scuba_diving:divespot": "entry",
@@ -160,10 +170,10 @@ test("a boat reef is the site, but never claims to be the reef", () => {
   };
   assert.equal(
     buildPointTags(old, { maxdepth: "20" })["scuba_diving:divespot"],
-    "entry",
+    "access_point",
   );
   assert.equal(
-    buildPointTags(old, { level: "entry" })["scuba_diving:divespot"],
+    buildPointTags(old, { level: "access_point" })["scuba_diving:divespot"],
     "yes",
   );
   assert.equal(
@@ -181,7 +191,7 @@ test("a point inside a mapped sinkhole or reef doesn't map it again", () => {
   };
   const entry = buildPointTags(
     {},
-    { kind: "cave", level: "entry", name: "Little Blue Lake", cave: "cenote" },
+    { kind: "cave", level: "yes", name: "Little Blue Lake", cave: "cenote" },
     { isNew: true, around: [lake] },
   );
   assert.equal(entry.natural, undefined);
@@ -189,7 +199,7 @@ test("a point inside a mapped sinkhole or reef doesn't map it again", () => {
   // A cave entrance inside a lake is a separate feature, so it's still added.
   const cave = buildPointTags(
     {},
-    { kind: "cave", level: "entry", name: "Lake cave", cave: "cave" },
+    { kind: "cave", level: "yes", name: "Lake cave", cave: "cave" },
     { isNew: true, around: [{ natural: "water" }] },
   );
   assert.equal(cave.natural, "cave_entrance");
@@ -200,7 +210,7 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
     {},
     {
       kind: "other",
-      level: "entry",
+      level: "access_point",
       name: "Rye pier",
       entry: ["pier", "steps"],
     },
@@ -212,7 +222,7 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
     {},
     {
       kind: "cave",
-      level: "entry",
+      level: "yes",
       name: "Nettlebed",
       entry: ["ladder"],
       cave: "cave",
@@ -222,13 +232,13 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
   assert.equal(cave.waterway, undefined);
   const spring = buildPointTags(
     {},
-    { kind: "spring", level: "entry", name: "Ginnie", entry: ["steps"] },
+    { waterbody: "spring", level: "yes", name: "Ginnie", entry: ["steps"] },
     { isNew: true },
   );
   assert.equal(spring.waterway, undefined);
   const boat = buildPointTags(
     {},
-    { kind: "wreck", level: "entry", name: "Wreck", entry: ["boat"] },
+    { kind: "wreck", level: "yes", name: "Wreck", entry: ["boat"] },
     { isNew: true },
   );
   assert.equal(boat.waterway, undefined);
@@ -243,7 +253,7 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
     {},
     {
       kind: "cave",
-      level: "entry",
+      level: "yes",
       name: "Little Blue Lake",
       entry: ["pier", "ladder"],
       cave: "cenote",
@@ -257,7 +267,7 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
     {},
     {
       kind: "cave",
-      level: "entry",
+      level: "yes",
       name: "Blair Athol Mine",
       entry: ["shore"],
       cave: "mine",
@@ -272,7 +282,7 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
   // A flooded open pit is open water, like a quarry: it is an access point.
   const pit = buildPointTags(
     {},
-    { kind: "lake", level: "entry", name: "Open pit", entry: ["shore"] },
+    { waterbody: "quarry", level: "yes", name: "Open pit", entry: ["shore"] },
     { isNew: true },
   );
   assert.equal(pit.waterway, "access_point");
@@ -281,7 +291,7 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
     {},
     {
       kind: "cave",
-      level: "entry",
+      level: "yes",
       name: "Cavern",
       entry: ["ladder"],
       cave: "cavern",
@@ -291,17 +301,19 @@ test("a shore or pier entry is a waterway=access_point; caves, springs and boats
   assert.equal(cavern.waterway, undefined);
   // A slipway is already the way in; a way isn't a point; an existing waterway is never changed.
   assert.equal(
-    buildPointTags({ leisure: "slipway" }, { level: "entry", entry: ["shore"] })
+    buildPointTags(
+      { leisure: "slipway" },
+      { level: "access_point", entry: ["shore"] },
+    ).waterway,
+    undefined,
+  );
+  assert.equal(
+    buildPointTags({}, { level: "yes", entry: ["shore"] }, { isNode: false })
       .waterway,
     undefined,
   );
   assert.equal(
-    buildPointTags({}, { level: "entry", entry: ["shore"] }, { isNode: false })
-      .waterway,
-    undefined,
-  );
-  assert.equal(
-    buildPointTags({ waterway: "canal" }, { level: "entry", entry: ["shore"] })
+    buildPointTags({ waterway: "canal" }, { level: "yes", entry: ["shore"] })
       .waterway,
     "canal",
   );
@@ -336,11 +348,11 @@ test("a mapped cave entrance becomes a dive site without losing its tags", () =>
   };
   const after = buildPointTags(
     pines,
-    { kind: "cave", level: "entry", cave: "cave", maxdepth: "35" },
+    { kind: "cave", level: "yes", cave: "cave", maxdepth: "35" },
     { addSport: true },
   );
   assert.equal(after.sport, "scuba_diving");
-  assert.equal(after["scuba_diving:divespot"], "entry");
+  assert.equal(after["scuba_diving:divespot"], "yes");
   assert.equal(after["scuba_diving:type"], "cave");
   assert.equal(after["scuba_diving:maxdepth"], "35");
   for (const k of Object.keys(pines)) assert.equal(after[k], pines[k], k);
@@ -350,7 +362,7 @@ test("a mapped cave entrance becomes a dive site without losing its tags", () =>
 test("a cenote is a sinkhole pit; a spring is a spring", () => {
   const cenote = buildPointTags(
     {},
-    { kind: "cave", level: "entry", name: "Dos Ojos", cave: "cenote" },
+    { kind: "cave", level: "yes", name: "Dos Ojos", cave: "cenote" },
     { isNew: true },
   );
   assert.equal(cenote.natural, "sinkhole");
@@ -366,7 +378,7 @@ test("a cenote is a sinkhole pit; a spring is a spring", () => {
   assert.equal(sinkhole.sinkhole, undefined);
   const spring = buildPointTags(
     {},
-    { kind: "spring", level: "entry", name: "Ginnie Spring" },
+    { waterbody: "spring", level: "yes", name: "Ginnie Spring" },
     { isNew: true },
   );
   assert.equal(spring.natural, "spring");
@@ -511,9 +523,158 @@ test("checkChange refuses forbidden edits", () => {
   );
 });
 
-test("kind guesses", () => {
-  assert.equal(guessKind({ natural: "water" }), "lake");
+test("kind and water guesses", () => {
+  assert.equal(guessKind({ natural: "water" }), "other");
   assert.equal(guessKind({ "scuba_diving:type": "wall" }), "wall");
-  assert.equal(guessKind({ leisure: "sports_centre" }), "pool");
+  assert.equal(guessKind({ "scuba_diving:type": "attraction" }), "artificial");
   assert.equal(guessKind({}), "other");
+  assert.equal(guessWaterbody({ natural: "water" }), "lake");
+  assert.equal(
+    guessWaterbody({ natural: "water", water: "reservoir" }),
+    "reservoir",
+  );
+  assert.equal(guessWaterbody({ "scuba_diving:type": "quarry" }), "quarry");
+  assert.equal(guessWaterbody({ leisure: "sports_centre" }), "pool");
+  assert.equal(guessWaterbody({ "scuba_diving:waterbody": "river" }), "river");
+  assert.equal(guessWaterbody({}), "");
+});
+
+test("old tags are brought up to date when a diver saves", () => {
+  const old = {
+    "scuba_diving:divespot": "entry",
+    "scuba_diving:bottom_type": "sand;rocky",
+    "scuba_diving:type": "attraction;reef",
+  };
+  assert.deepEqual(migrateTags(old), {
+    "scuba_diving:divespot": "access_point",
+    "seamark:seabed_area:surface": "sand;rocky",
+    "scuba_diving:type": "artificial;reef",
+  });
+  // Already up to date: nothing changes.
+  const current = { "scuba_diving:divespot": "yes", name: "Shark Point" };
+  assert.deepEqual(migrateTags(current), current);
+  // An existing seabed attribute wins over the old key, which is still removed.
+  assert.deepEqual(
+    migrateTags({
+      "scuba_diving:bottom_type": "mud",
+      "seamark:seabed_area:surface": "sand",
+    }),
+    { "seamark:seabed_area:surface": "sand" },
+  );
+  // The form reads either key.
+  assert.deepEqual(answersFromTags(old).bottom, ["sand", "rocky"]);
+  assert.equal(answersFromTags(old).level, "access_point");
+});
+
+test("the bottom and what grows on it are chart attributes, never a second seamark:type", () => {
+  const duckenfield = {
+    name: "SS Duckenfield",
+    "seamark:type": "wreck",
+    "scuba_diving:divespot": "yes",
+  };
+  const after = buildPointTags(duckenfield, {
+    bottom: ["sand", "stones"],
+    growth: ["seagrass", "kelp"],
+  });
+  assert.equal(after["seamark:type"], "wreck");
+  assert.equal(after["seamark:seabed_area:surface"], "sand;stones");
+  assert.equal(after["seamark:seagrass:category"], "unspecified");
+  assert.equal(after["seamark:weed:category"], "kelp");
+  checkChange(duckenfield, after, allowlist);
+  // A species already given is kept; untouched weed values stay.
+  const known = {
+    "seamark:seagrass:category": "posidonia",
+    "seamark:weed:category": "sargasso",
+  };
+  const start = answersFromTags(known);
+  assert.deepEqual(start.growth, ["seagrass", "weed"]);
+  const kept = buildPointTags(known, { growth: ["seagrass", "weed", "kelp"] });
+  assert.equal(kept["seamark:seagrass:category"], "posidonia");
+  assert.equal(kept["seamark:weed:category"], "kelp;sargasso");
+  const cleared = buildPointTags(known, { growth: [] });
+  assert.equal(cleared["seamark:seagrass:category"], undefined);
+  assert.equal(cleared["seamark:weed:category"], undefined);
+});
+
+test("a charted seabed, weed or seagrass object isn't changed", () => {
+  const seabed = {
+    "seamark:type": "seabed_area",
+    "seamark:seabed_area:surface": "mud",
+    sport: "scuba_diving",
+  };
+  assert.equal(
+    buildPointTags(seabed, { bottom: ["sand"] })["seamark:seabed_area:surface"],
+    "mud",
+  );
+  assert.equal(answersFromTags(seabed).chart, "seabed_area");
+  assert.throws(
+    () =>
+      checkChange(
+        seabed,
+        { ...seabed, "seamark:seabed_area:surface": "sand" },
+        allowlist,
+      ),
+    /chart data/,
+  );
+  const weed = { "seamark:type": "weed", "seamark:weed:category": "kelp" };
+  assert.equal(
+    buildPointTags(weed, { growth: [] })["seamark:weed:category"],
+    "kelp",
+  );
+});
+
+test("direction, water and steps", () => {
+  const steps = buildPointTags(
+    {},
+    {
+      level: "access_point",
+      entry: ["steps"],
+      exit: "only",
+    },
+    { isNew: true },
+  );
+  assert.equal(steps["scuba_diving:exit"], "only");
+  assert.equal(steps.steps, "yes");
+  assert.equal(steps.waterway, "access_point");
+  checkChange({}, steps, allowlist);
+  // A shore dive site is where divers get in, so it's an access point too.
+  const shark = buildPointTags(
+    {},
+    { level: "yes", name: "Shark Point", entry: ["shore"], exit: "no" },
+    { isNew: true },
+  );
+  assert.equal(shark["scuba_diving:divespot"], "yes");
+  assert.equal(shark.waterway, "access_point");
+  assert.equal(shark["scuba_diving:exit"], "no");
+  // Two-way is the default, so it writes nothing.
+  const twoWay = buildPointTags(shark, { exit: "" });
+  assert.equal(twoWay["scuba_diving:exit"], undefined);
+  // Sea is the default too; other water is written.
+  const quarry = buildPointTags(
+    {},
+    { level: "yes", name: "Q", waterbody: "quarry" },
+    { isNew: true },
+  );
+  assert.equal(quarry["scuba_diving:waterbody"], "quarry");
+  assert.equal(
+    buildPointTags(
+      {},
+      { level: "yes", name: "S", waterbody: "" },
+      { isNew: true },
+    )["scuba_diving:waterbody"],
+    undefined,
+  );
+  // An existing steps=no is never changed.
+  assert.throws(
+    () => checkChange({ steps: "no" }, { steps: "yes" }, allowlist),
+    /steps may be added/,
+  );
+  // An attraction isn't a way in, so it gets no steps or access point.
+  const drum = buildPointTags(
+    {},
+    { level: "attraction", entry: ["steps"] },
+    { isNew: true },
+  );
+  assert.equal(drum.steps, undefined);
+  assert.equal(drum.waterway, undefined);
 });

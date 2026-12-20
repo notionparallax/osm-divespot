@@ -5,6 +5,7 @@ import {
   answersFromTags,
   buildPointTags,
   checkChange,
+  migrateTags,
   touchedAnswers,
 } from "./tags.js";
 import { displayName } from "./ui.js";
@@ -40,7 +41,14 @@ export function buildChangePlan({
         date,
       }),
     });
-    comment = `Add dive site ${pointAnswers.name.trim()}`;
+    const name = pointAnswers.name.trim();
+    const what =
+      pointAnswers.level === "attraction"
+        ? "dive attraction"
+        : pointAnswers.level === "access_point"
+          ? "dive access point"
+          : "dive site";
+    comment = name ? `Add ${what} ${name}` : `Add ${what}`;
   } else if (mode === "existing") {
     const answers = touchedAnswers(start.point, pointAnswers);
     const becoming = !isDiveSite(target.tags);
@@ -56,7 +64,11 @@ export function buildChangePlan({
       around: aroundTags,
       isNode: target.type === "node",
     });
-    if (!nodeMoved && JSON.stringify(tags) === JSON.stringify(target.tags)) {
+    // Bringing old tags up to date doesn't count as a change on its own.
+    if (
+      !nodeMoved &&
+      JSON.stringify(tags) === JSON.stringify(migrateTags(target.tags))
+    ) {
       throw new Error(
         "Nothing has changed. Tick the box to confirm the site, or correct a field.",
       );
