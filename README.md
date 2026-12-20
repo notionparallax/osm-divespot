@@ -8,6 +8,8 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 
 ## How it works
 
+First-time visitors see a short welcome, which **About** in the header opens again. [`docs/help.html`](docs/help.html) is the help page: two flowcharts and nine worked examples. The flowcharts are written in Mermaid in [`diagrams/`](diagrams/README.md) and rendered to SVG.
+
 1. **Place the pin.** Click the map at street level, paste coordinates, or arrive from a link that carries a position.
 2. **Check what's nearby.** The page lists dive sites within 500 m. It also shows mapped lakes, beaches, reefs, piers, slipways and pools as context for placing an entry point.
 3. **Choose one:**

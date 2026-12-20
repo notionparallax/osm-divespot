@@ -468,9 +468,32 @@ function setupServerSelect() {
   };
 }
 
+// AI-generated (Claude): a short welcome on the first visit, including
+// arrivals from another app's link; About in the header opens it again.
+const WELCOMED_KEY = "osm-divespot-welcomed";
+function setupWelcome() {
+  const dialog = $("welcome");
+  $("show-welcome").onclick = () => dialog.showModal();
+  dialog.addEventListener("close", () => {
+    try {
+      localStorage.setItem(WELCOMED_KEY, "1");
+    } catch {
+      /* private browsing: it shows again next time */
+    }
+  });
+  let welcomed = false;
+  try {
+    welcomed = Boolean(localStorage.getItem(WELCOMED_KEY));
+  } catch {
+    /* no storage */
+  }
+  if (!welcomed) dialog.showModal();
+}
+
 async function start() {
   setupServerSelect();
   setupTips();
+  setupWelcome();
   try {
     state.allowlist = parseAllowlist(
       await (await fetch("editable-tags.txt")).text(),

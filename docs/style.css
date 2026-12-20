@@ -103,5 +103,28 @@ tr.removed td { background: var(--removed); }
 tr.changed td { background: var(--changed); }
 tr.locked td:first-child::after { content: " (read-only)"; color: var(--muted); font-family: system-ui, sans-serif; }
 .note-box { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* Header links: About opens the welcome again; How it works is the help page. */
+.header-link, header button.link.header-link { color: #cfe3f7; font-size: 14px; }
+#show-welcome { margin-left: auto; }
+/* A link that looks like a button. */
+a.button { display: inline-block; margin: 8px 8px 0 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: var(--bg); text-decoration: none; }
+a.button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+/* The first-visit welcome. */
+dialog#welcome { max-width: min(520px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; color: var(--text); background: var(--bg); }
+dialog#welcome::backdrop { background: rgba(0, 0, 0, .45); }
+dialog#welcome ul { padding-left: 20px; }
+dialog#welcome li { margin: 6px 0; }
+.dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; margin-top: 12px; }
+/* The help page: a readable column, not the map layout. */
+body.doc { display: block; height: auto; }
+body.doc header h1 a { color: inherit; text-decoration: none; }
+main.doc { display: block; max-width: 760px; margin: 0 auto; padding: 16px 20px 48px; }
+main.doc h2 { margin-top: 28px; }
+main.doc .flow { display: block; max-width: 100%; height: auto; margin: 8px 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+main.doc .scenario { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; margin: 16px 0; }
+main.doc .scenario h3 { margin-top: 4px; }
+main.doc ol { padding-left: 22px; }
+main.doc li { margin: 4px 0; }
+main.doc .tip-button { display: inline-flex; vertical-align: 1px; border: 1px solid var(--line); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bar); color: var(--bar-text); padding: 8px 14px; border-radius: 6px; z-index: 2000; max-width: calc(100% - 32px); }
 .leaflet-popup-content button { margin: 6px 0 0; }

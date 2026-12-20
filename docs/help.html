@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0 -->
+<!-- AI-generated (Claude). OSM-divespot help: what the page is for, and how to use it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>How OSM-divespot works</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header>
+  <h1><a href="./">OSM-divespot</a></h1>
+  <span class="muted">How it works</span>
+</header>
+<main class="doc">
+  <p>OSM-divespot adds dive sites to <a href="https://www.openstreetmap.org">OpenStreetMap</a>, the free map anyone can edit. A daily copy goes to dive logs such as <a href="https://subsurface-divelog.org">Subsurface</a>, so every diver works from the same list of sites.</p>
+  <ul>
+    <li><strong>Only add what you've seen.</strong> Map sites you've dived yourself, not ones copied from a guidebook or website.</li>
+    <li><strong>Not sure, or haven't dived it?</strong> Leave a note instead, and a local diver can check it.</li>
+    <li><strong>To save, you'll need a free OpenStreetMap account.</strong> You can make one <a href="https://www.openstreetmap.org/user/new">here</a> or when you first save.</li>
+  </ul>
+  <p><a class="button primary" href="./">Start mapping</a></p>
+
+  <h2>What do you want to do?</h2>
+  <img class="flow" src="img/flow-task.svg" alt="Flowchart. If a dive site is on the map as a dot, click it to check or correct it. If it's an orange ring, click it, choose Map this site, and move the pin to where it really is. If nothing is there, place the pin where divers get in. Then check what's nearby: if it's already mapped, check or correct it; if not, add a new point. If you've dived it, review and save; if not, leave a note instead.">
+
+  <h2>What is this pin?</h2>
+  <p>The form's first question. Most sites are a single pin: a dive site, placed where divers get in.</p>
+  <img class="flow" src="img/flow-pin.svg" alt="Flowchart. Would a diver write it in their logbook as the site? Then it's a dive site. If not, do divers see it during a dive that starts somewhere else? Then it's something to see on a dive. If not, do divers get in or out there, for several sites or out only? Then it's a way in or out. Otherwise it probably isn't a dive point: leave a note.">
+
+  <h2>Examples</h2>
+
+  <section class="scenario">
+    <h3>1. Your dive log sent you here with a new site</h3>
+    <ol>
+      <li>The pin is where your dive log put it. Check it's where you got in; drag it if not.</li>
+      <li>Look at <strong>Is it already mapped?</strong> If the site is listed, choose <strong>This is it</strong> instead of adding a duplicate.</li>
+      <li>Otherwise choose <strong>None of these: add a new dive site</strong>, fill in the form, and save.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>2. A site on the map is wrong, or you want to confirm it</h3>
+    <ol>
+      <li>Click its dot, then <strong>Check or correct this site</strong>.</li>
+      <li>Correct anything that's wrong. Drag the pin if it's in the wrong place.</li>
+      <li>If it's all right, tick <strong>I've dived here, and the position, name and kind are right</strong>. That records the date you last saw it.</li>
+      <li><strong>Review the changes</strong>, then save.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>3. An orange ring is a site you know</h3>
+    <p>Orange rings are sites divers log on <a href="https://dive-sites.net">dive-sites.net</a> that aren't in OpenStreetMap yet. Their positions come from divers' logs and can be hundreds of metres out.</p>
+    <ol>
+      <li>Click the ring, then <strong>Map this site</strong>.</li>
+      <li>Drag the pin to where you know divers get in.</li>
+      <li><strong>Check what's nearby</strong>, then add it as a dive site.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>4. You dived somewhere that isn't on the map at all</h3>
+    <ol>
+      <li>Zoom in to street level and click where divers get in. Switch to <strong>Satellite</strong> to see the shore.</li>
+      <li><strong>Check what's nearby</strong>, then <strong>add a new dive site</strong>.</li>
+      <li>Choose <strong>A dive site</strong>, give it the name divers use, and fill in what you know. Everything but the name is optional.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>5. You get in at one place and out at another</h3>
+    <p>For example, at Shark Point in Sydney divers jump in off the rocks, and swim round to the steps at Clovelly to get out.</p>
+    <ol>
+      <li>Map the site where divers get in, as <strong>A dive site</strong>, with <strong>Which way?</strong> set to <strong>In only</strong>.</li>
+      <li>Then add the exit as <strong>A way in or out shared by several sites</strong>, set to <strong>Out only</strong>. It needs no name.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>6. There's an underwater trail</h3>
+    <p>For example, the numbered drums on the Gordons Bay trail in Sydney.</p>
+    <ol>
+      <li>Map the site itself, where divers get in, as <strong>A dive site</strong>.</li>
+      <li>Add each marker as <strong>Something to see on a dive</strong>, with its pin on the marker. It needs no name.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>7. It's a boat dive to a wreck</h3>
+    <ol>
+      <li>Put the pin over the wreck, where the boat drops divers.</li>
+      <li>Choose <strong>A dive site</strong>, tick <strong>Boat</strong>, and set <strong>What do you dive?</strong> to <strong>Wreck</strong>.</li>
+      <li>What it was, the year it sank and a Wikipedia link go under <strong>About the wreck</strong>.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>8. You haven't dived it, or don't want an account</h3>
+    <ol>
+      <li>Fill in the form as far as you can, and choose <strong>Review the changes</strong>.</li>
+      <li>Choose <strong>Leave a note instead</strong>. The details go on the map as a note, and a local mapper checks them before anything is added.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>9. The site is closed, private or doesn't exist</h3>
+    <ol>
+      <li>Click its dot or ring, then <strong>Something wrong with this site?</strong></li>
+      <li>Say what's wrong in the form that opens. Reports are checked by hand. Please don't delete sites yourself.</li>
+    </ol>
+  </section>
+
+  <h2>What happens to your edits</h2>
+  <p>Saving changes the live OpenStreetMap under your own account, so it shows there straight away. Dive logs that use the daily copy see it within a day. Every edit from this page is tagged #osmdivespot, so the community can review them in one place.</p>
+  <p>Each question on the form has a <span class="tip-button" aria-hidden="true">?</span> that explains it. The page's code and tagging rules are on <a href="https://github.com/notionparallax/osm-divespot">GitHub</a>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+%% AI-generated (Claude). Rendered to docs/img/flow-task.svg; see diagrams/README.md.
+flowchart TD
+  A[You know a dive site] --> B{Is it on the map?}
+  B -->|A blue, green or white dot| C[Click it: check or correct it]
+  B -->|An orange ring| D[Click it: Map this site]
+  B -->|Nothing there| E[Place the pin where divers get in]
+  D --> F[Move the pin to where it really is]
+  E --> G[Check what's nearby]
+  F --> G
+  G -->|It's already mapped| C
+  G -->|It isn't| H[Add a new point]
+  C --> I{Have you dived it?}
+  H --> I
+  I -->|Yes| J[Review and save]
+  I -->|No| K[Leave a note instead]

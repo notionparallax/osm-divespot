@@ -19,7 +19,22 @@
     <select id="server"></select>
   </label>
   <span id="who" class="muted"></span>
+  <button id="show-welcome" type="button" class="link header-link">About</button>
+  <a class="header-link" href="help.html" target="_blank" rel="noopener">How it works</a>
 </header>
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <h2 id="welcome-title">Help put dive sites on the map</h2>
+  <p>OSM-divespot adds dive sites to <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>, the free map anyone can edit. A daily copy goes to dive logs such as Subsurface, so every diver works from the same list of sites.</p>
+  <ul>
+    <li><strong>Only add what you've seen.</strong> Map sites you've dived yourself, not ones copied from a guidebook or website.</li>
+    <li><strong>Not sure, or haven't dived it?</strong> Leave a note instead, and a local diver can check it.</li>
+    <li><strong>To save, you'll need a free OpenStreetMap account.</strong> You can make one <a href="https://www.openstreetmap.org/user/new" target="_blank" rel="noopener">here</a> or when you first save.</li>
+  </ul>
+  <form method="dialog" class="dialog-buttons">
+    <a class="button" href="help.html" target="_blank" rel="noopener">How it works</a>
+    <button class="primary" value="start" autofocus>Get started</button>
+  </form>
+</dialog>
 <main>
   <aside id="panel">
     <section id="step-place">
