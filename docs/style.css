@@ -101,6 +101,14 @@ tr.same td { color: var(--muted); }
 tr.added td { background: var(--added); }
 tr.removed td { background: var(--removed); }
 tr.changed td { background: var(--changed); }
+/* The key above the review tables, in the same colours as the rows. */
+.diff-key { font-size: 13px; }
+.swatch { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 10px; vertical-align: -1px; border: 1px solid var(--line); border-radius: 2px; }
+.swatch:first-child { margin-left: 0; }
+.swatch.added { background: var(--added); }
+.swatch.changed { background: var(--changed); }
+.swatch.removed { background: var(--removed); }
+.swatch.same { background: var(--bg); }
 tr.locked td:first-child::after { content: " (read-only)"; color: var(--muted); font-family: system-ui, sans-serif; }
 .note-box { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
 /* Header links: About opens the welcome again; How it works is the help page. */
