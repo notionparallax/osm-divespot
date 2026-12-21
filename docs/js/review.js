@@ -7,6 +7,22 @@ import { osmChangeXml } from "./osmxml.js";
 import { byId as $, escapeHtml as esc, show } from "./ui.js";
 import * as osm from "./osm.js";
 
+/** Copy a new point's id, e.g. "node/123", and say so on the button. */
+async function copyRef(button) {
+  const ref = button.dataset.ref;
+  try {
+    await navigator.clipboard.writeText(ref);
+    button.textContent = `Copied ${ref}`;
+  } catch {
+    // No clipboard access (e.g. not https): leave the id selected to copy by hand.
+    button.textContent = ref;
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  }
+}
+
 export function createReviewController(state) {
   let saving = false;
 
@@ -114,20 +130,29 @@ export function createReviewController(state) {
         (id) => osmChangeXml(id, { create, modify }),
       );
       const web = SERVERS[state.server].web;
+      // Each new point gets a button that copies its id, for a dive log
+      // such as Subsurface to link its own site to it.
       const links = result.created
         .map(
           (created) =>
-            `<li><a href="${esc(`${web}/node/${created.id}`)}" target="_blank" rel="noopener">New point node/${esc(created.id)}</a></li>`,
+            `<li><a href="${esc(`${web}/node/${created.id}`)}" target="_blank" rel="noopener">New point node/${esc(created.id)}</a>
+            <button type="button" class="copy-ref" data-ref="node/${esc(created.id)}">Copy node/${esc(created.id)}</button></li>`,
         )
         .join("");
+      const linkHint = links
+        ? '<p class="muted">Logging your dives in Subsurface? Copy the id and paste it into the site\'s Community site field, and your log links to this site straight away.</p>'
+        : "";
       const closeWarning = result.closeError
         ? `<p class="warning">The edit was uploaded, but OpenStreetMap could not close the changeset: ${esc(result.closeError.message)}. Do not save it again; close changeset ${esc(result.id)} from OpenStreetMap if it remains open.</p>`
         : "";
       $("done-message").innerHTML =
         `<p>Saved in <a href="${esc(`${web}/changeset/${result.id}`)}" target="_blank" rel="noopener">changeset ${esc(result.id)}</a> on the ${esc(SERVERS[state.server].label)}.</p>
         ${links ? `<ul>${links}</ul>` : ""}
+        ${linkHint}
         ${closeWarning}
         ${state.server === "live" ? '<p class="muted">It will appear in the daily extract, and so in Subsurface, within a day.</p>' : '<p class="muted">This was a test edit. Nothing changed in the real map.</p>'}`;
+      for (const button of $("done-message").querySelectorAll(".copy-ref"))
+        button.addEventListener("click", () => copyRef(button));
       show("step-done");
       state.onSaved?.();
     } catch (err) {
