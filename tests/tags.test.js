@@ -537,6 +537,8 @@ test("kind and water guesses", () => {
   assert.equal(guessWaterbody({ leisure: "sports_centre" }), "pool");
   assert.equal(guessWaterbody({ "scuba_diving:waterbody": "river" }), "river");
   assert.equal(guessWaterbody({}), "");
+  assert.equal(guessWaterbody({ "scuba_diving:type": "mine" }), "underground");
+  assert.equal(guessWaterbody({ "scuba_diving:type": "cave" }), "");
 });
 
 test("old tags are brought up to date when a diver saves", () => {

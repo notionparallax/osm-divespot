@@ -45,7 +45,7 @@ const HELP = {
   exit: "Most places work both ways. In only: you can't get out there, such as jumping in off rocks. Out only: you can only get out there. If it depends on the time of day or the season, save this first, then add a scuba_diving:exit:conditional tag in a full OpenStreetMap editor such as iD.",
   kind: "Reef or wall: natural, including swim-throughs and gullies. Wreck: a sunken ship, plane or vehicle, whether it sank or was sunk for divers. Artificial: anything else made or placed by people, such as a sculpture or an artificial reef. Cave: anything with an overhead.",
   water:
-    "Freshwater needs less lead, and quarries, sinkholes and springs need different planning. Leave it as sea for the ocean.",
+    "Freshwater needs less lead, and quarries, sinkholes, springs and underground water need different planning. Leave it as sea for the ocean, including sea caves. Underground is for a cave or flooded mine reached from land, with no spring, sinkhole or lake.",
   bottom:
     "What the seabed is made of. These are the words nautical charts use, so chart apps can read them too.",
   growth:

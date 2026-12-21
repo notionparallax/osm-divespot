@@ -23,10 +23,11 @@ export const WATERBODIES = {
   lake: "Lake",
   reservoir: "Reservoir",
   river: "River",
-  quarry: "Flooded quarry or mine pit",
+  quarry: "Flooded quarry or open pit",
   sinkhole: "Sinkhole or cenote",
   spring: "Spring",
-  pool: "Pool",
+  underground: "Underground: a cave or flooded mine",
+  pool: "Swimming pool",
 };
 
 export const ENTRY_VALUES = ["shore", "boat", "pier", "steps", "ladder"];
@@ -210,6 +211,8 @@ export function guessWaterbody(tags) {
   const type = splitList(tags["scuba_diving:type"]);
   for (const value of ["quarry", "lagoon", "lake", "river", "pool"])
     if (type.includes(value)) return value;
+  // Mine tunnels are always below ground; a cave may be in the sea, so isn't guessed.
+  if (type.includes("mine")) return "underground";
   if (tags.natural === "spring") return "spring";
   if (tags.natural === "water" && tags.water in WATERBODIES) return tags.water;
   if (tags.natural === "water") return "lake";
