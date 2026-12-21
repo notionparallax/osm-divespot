@@ -221,15 +221,15 @@ export function guessWaterbody(tags) {
 }
 
 /**
- * Bring a dive point's tags up to date: divespot=entry becomes access_point,
- * scuba_diving:bottom_type moves to the seabed chart attribute, and
- * scuba_diving:type=attraction becomes artificial. Used whenever a diver
- * saves, so old tags change only alongside an edit someone made.
+ * Bring a dive point's tags up to date: scuba_diving:bottom_type moves to the
+ * seabed chart attribute, and scuba_diving:type=attraction becomes
+ * artificial. Used whenever a diver saves, so old tags change only alongside
+ * an edit someone made. divespot=entry isn't changed here: most old entries
+ * are dive sites (yes), some are shared ways in (access_point), and only a
+ * diver can say which (see oldEntry).
  */
 export function migrateTags(tags) {
   const t = { ...tags };
-  if (t["scuba_diving:divespot"] === "entry")
-    t["scuba_diving:divespot"] = "access_point";
   if (t[OLD_BOTTOM_KEY] !== undefined && chartObject(t) !== "seabed_area") {
     if (t[BOTTOM_KEY] === undefined) t[BOTTOM_KEY] = t[OLD_BOTTOM_KEY];
     delete t[OLD_BOTTOM_KEY];
@@ -242,6 +242,9 @@ export function migrateTags(tags) {
   }
   return t;
 }
+
+/** True for the old divespot=entry, which the diver must re-answer as a site or a way in. */
+export const oldEntry = (tags) => tags["scuba_diving:divespot"] === "entry";
 
 /** The chart object a node already is, from seamark:type, or "". */
 export const chartObject = (tags) => tags["seamark:type"] || "";
@@ -256,10 +259,7 @@ export function answersFromTags(tags) {
   const bottomWords = splitList(tags[BOTTOM_KEY] ?? tags[OLD_BOTTOM_KEY]);
   const weeds = splitList(tags[WEED_KEY]);
   const type = splitList(tags["scuba_diving:type"]);
-  const divespot =
-    tags["scuba_diving:divespot"] === "entry"
-      ? "access_point"
-      : tags["scuba_diving:divespot"];
+  const divespot = tags["scuba_diving:divespot"];
   return {
     kind: guessKind(tags),
     level: LEVELS.includes(divespot) ? divespot : "",

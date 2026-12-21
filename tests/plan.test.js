@@ -176,7 +176,8 @@ test("bringing old tags up to date isn't a change on its own", () => {
     tags: {
       name: "Old steps",
       sport: "scuba_diving",
-      "scuba_diving:divespot": "entry",
+      "scuba_diving:divespot": "yes",
+      "scuba_diving:bottom_type": "sand",
     },
   };
   const start = { point: answersFromTags(old.tags) };
@@ -202,7 +203,8 @@ test("bringing old tags up to date isn't a change on its own", () => {
     pointAnswers: pointAnswers(old.tags, { name: "Clovelly steps" }),
     allowlist,
   });
-  assert.equal(renamed.modify[0].tags["scuba_diving:divespot"], "access_point");
+  assert.equal(renamed.modify[0].tags["seamark:seabed_area:surface"], "sand");
+  assert.equal(renamed.modify[0].tags["scuba_diving:bottom_type"], undefined);
 });
 
 test("a new attraction or way in may go without a name", () => {

@@ -39,7 +39,7 @@ This follows the [forum discussion](https://community.openstreetmap.org/t/dive-s
 | Something to see on a dive, reached from somewhere else, such as the drums on a trail | `scuba_diving:divespot=attraction` |
 | A way in or out shared by several sites, or out only | `scuba_diving:divespot=access_point` |
 
-Older edits used `divespot=entry`; the map reads it as `access_point`, and the page changes it to `access_point` whenever a diver saves something else on that point. More complex sites, such as one entry serving several dives, are left to full OSM editors.
+Older edits used `divespot=entry`, which the map draws like `access_point`. Most of those are really dive sites, so the page doesn't convert them: when a diver opens one, it asks them to answer **What is this pin?** again before saving. More complex sites, such as one entry serving several dives, are left to full OSM editors.
 
 **Getting in and out.** A dive site or a way in has `scuba_diving:entry=shore`, `boat`, `pier`, `steps` or `ladder` for how divers get in; steps and ladders also get `steps=yes` or `ladder=yes`. **Which way?** writes `scuba_diving:exit=no` for in only and `scuba_diving:exit=only` for out only (offered only for a way in or out); in and out is the default and writes nothing. Rules that change with the time or season go in `scuba_diving:exit:conditional` in a full editor; the form says so rather than asking for opening-hours syntax.
 

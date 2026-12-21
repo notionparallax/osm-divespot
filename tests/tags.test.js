@@ -160,7 +160,7 @@ test("a boat reef is the site, but never claims to be the reef", () => {
   assert.equal(boat.natural, undefined);
   assert.equal(boat.reef, undefined);
   checkChange({}, boat, allowlist);
-  // An old divespot=entry becomes access_point on any edit, and a boat-only
+  // An old divespot=entry is left for the diver to re-answer, and a boat-only
   // one becomes the site itself once the diver touches the level or entry.
   const old = {
     sport: "scuba_diving",
@@ -170,7 +170,7 @@ test("a boat reef is the site, but never claims to be the reef", () => {
   };
   assert.equal(
     buildPointTags(old, { maxdepth: "20" })["scuba_diving:divespot"],
-    "access_point",
+    "entry",
   );
   assert.equal(
     buildPointTags(old, { level: "access_point" })["scuba_diving:divespot"],
@@ -548,7 +548,7 @@ test("old tags are brought up to date when a diver saves", () => {
     "scuba_diving:type": "attraction;reef",
   };
   assert.deepEqual(migrateTags(old), {
-    "scuba_diving:divespot": "access_point",
+    "scuba_diving:divespot": "entry",
     "seamark:seabed_area:surface": "sand;rocky",
     "scuba_diving:type": "artificial;reef",
   });
@@ -565,7 +565,11 @@ test("old tags are brought up to date when a diver saves", () => {
   );
   // The form reads either key.
   assert.deepEqual(answersFromTags(old).bottom, ["sand", "rocky"]);
-  assert.equal(answersFromTags(old).level, "access_point");
+  assert.equal(
+    answersFromTags(old).level,
+    "",
+    "an old entry must be re-answered",
+  );
 });
 
 test("the bottom and what grows on it are chart attributes, never a second seamark:type", () => {
