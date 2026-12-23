@@ -25,6 +25,17 @@ export function createMapController({
   onMapTodo,
 }) {
   const map = L.map("map", { worldCopyJump: true }).setView([10, 20], 2);
+  // AI-generated (Claude): the satellite photos have no names on them, so
+  // Esri's place labels (countries, islands, water, towns, but hardly any
+  // roads) go on top. They sit under the dive site markers, and let clicks
+  // through to the map.
+  map.createPane("labels").style.zIndex = 250;
+  map.getPane("labels").style.pointerEvents = "none";
+  const esri = (service, options = {}) =>
+    L.tileLayer(
+      `https://services.arcgisonline.com/arcgis/rest/services/${service}/MapServer/tile/{z}/{y}/{x}`,
+      { maxZoom: 20, maxNativeZoom: 19, ...options },
+    );
   const baseLayers = {
     Map: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 20,
@@ -32,16 +43,14 @@ export function createMapController({
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }),
-    Satellite: L.tileLayer(
-      "https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {
-        maxZoom: 20,
-        maxNativeZoom: 19,
+    Satellite: L.layerGroup([
+      esri("World_Imagery", {
         attribution:
-          'Imagery &copy; <a href="https://www.esri.com/">Esri</a> and its data providers · ' +
+          'Imagery and labels &copy; <a href="https://www.esri.com/">Esri</a> and its data providers · ' +
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      },
-    ),
+      }),
+      esri("Reference/World_Boundaries_and_Places", { pane: "labels" }),
+    ]),
   };
   let extract = null;
   let pinMarker = null;
