@@ -2,7 +2,7 @@
 
 import { formatDistance } from "./geo.js";
 import { FEATURE_LABELS } from "./forms.js";
-import { byId as $, displayName, escapeHtml as esc } from "./ui.js";
+import { byId as $, escapeHtml as esc, shownName } from "./ui.js";
 
 export function renderNearby(
   { sites, features },
@@ -25,7 +25,7 @@ export function renderNearby(
   const siteCards = sites
     .map(
       (site) => `<div class="card">
-      <div class="title">${esc(displayName(site.tags))}</div>
+      <div class="title">${esc(shownName(site.tags))}</div>
       <div class="muted">${formatDistance(site.distance)} away · <a href="${esc(elementUrl(site.type, site.id))}" target="_blank" rel="noopener">${esc(site.key)}</a></div>
       <button type="button" data-site="${esc(site.key)}">This is it: check or correct it</button>
     </div>`,
@@ -43,7 +43,7 @@ export function renderNearby(
   const featureCards = features
     .map(
       (feature) => `<div class="card">
-      <div class="title">${esc(feature.tags.name || FEATURE_LABELS[feature.kind])}</div>
+      <div class="title">${esc(shownName(feature.tags, feature.tags.name || FEATURE_LABELS[feature.kind]))}</div>
       <div class="muted">${esc(FEATURE_LABELS[feature.kind])} · ${feature.distance < 20 ? "at the pin" : `${formatDistance(feature.distance)} away`} · <a href="${esc(elementUrl(feature.type, feature.id))}" target="_blank" rel="noopener">${esc(feature.key)}</a></div>
       ${
         isPointSite(feature)

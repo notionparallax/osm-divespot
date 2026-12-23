@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 
+import { readableName } from "./names.js";
 import { misplacedName } from "./sitestyle.js";
 
 export const byId = (id) => document.getElementById(id);
@@ -68,3 +69,8 @@ export const displayName = (tags) =>
   tags.ref ||
   misplacedName(tags) ||
   "(no name)";
+
+// AI-generated (Claude): the name to show in lists, tooltips and popups,
+// with a name the diver can read after it when it's in another script.
+export const shownName = (tags, fallback = displayName(tags)) =>
+  readableName(fallback, tags);

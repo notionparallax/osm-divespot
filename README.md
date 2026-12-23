@@ -19,6 +19,8 @@ First-time visitors see a short welcome, which **About** in the header opens aga
 4. **Fill in the form.** The fields depend on what the pin is and what divers dive there; optional details are in expanders.
 5. **Review the exact tags,** then log in and save them as one changeset. Saving needs the diver to tick that they've dived the site or seen it themselves, and haven't copied it from a chart, guidebook or website, because every changeset says `source=survey`. Without that, or without an account, the diver can leave an OpenStreetMap note instead.
 
+A site's name is shown as it is in OpenStreetMap. When it's in a script the diver's browser languages don't use, a second name follows in brackets, such as `青の洞窟 (Blue Grotto)`: the name in one of the diver's languages if there is one, otherwise a name in the diver's script, with a spelling of the local name such as `name:ja-Latn` first. English isn't preferred over other languages. This is only for showing; the form still edits `name`.
+
 ## Sites still to map
 
 Orange rings on the map are dive sites that divers log on [dive-sites.net](https://dive-sites.net) but that aren't in OpenStreetMap yet. The list comes from [osm-dive-data](https://github.com/notionparallax/osm-dive-data/blob/main/candidates/README.md), which compares them with OpenStreetMap every day. The slider under the legend hides the ones below a confidence, starting at 15; it remembers where it was left.

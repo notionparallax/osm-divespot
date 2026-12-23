@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 
 import { EXTRACT_URL } from "./config.js";
-import { byId, displayName, escapeHtml as esc, toast } from "./ui.js";
+import { byId, escapeHtml as esc, shownName, toast } from "./ui.js";
 import { describeAccess, needsDiver, siteMarkerStyle } from "./sitestyle.js";
 import { reportUrl } from "./report.js";
 import {
@@ -142,7 +142,7 @@ export function createMapController({
     const div = document.createElement("div");
     const why = needsDiver(tags);
     const access = describeAccess(tags);
-    div.innerHTML = `<strong>${esc(displayName(tags))}</strong><br>
+    div.innerHTML = `<strong>${esc(shownName(tags))}</strong><br>
       <a href="https://www.openstreetmap.org/${esc(type)}/${esc(id)}" target="_blank" rel="noopener">${esc(feature.id)}</a>
       ${access ? `<br>${esc(access)}` : ""}
       ${why ? `<br>${esc(why)}` : ""}
@@ -315,7 +315,7 @@ export function createMapController({
         color: "#1769aa",
         fillOpacity: 0,
       })
-        .bindTooltip(displayName(site.tags))
+        .bindTooltip(shownName(site.tags))
         .addTo(nearbyLayer);
     }
     for (const feature of features) {
@@ -325,7 +325,12 @@ export function createMapController({
         color: "#2e8b57",
         fillOpacity: 0.15,
       })
-        .bindTooltip(feature.tags.name || featureLabel(feature.kind))
+        .bindTooltip(
+          shownName(
+            feature.tags,
+            feature.tags.name || featureLabel(feature.kind),
+          ),
+        )
         .addTo(nearbyLayer);
     }
   }
