@@ -22,6 +22,7 @@ export const FEATURE_LABELS = {
   pier: "Pier",
   slipway: "Slipway or boat ramp",
   pool: "Pool or swimming area",
+  area: "Area tagged for diving",
 };
 
 // AI-generated (Claude): `help` adds a (?) tip after the label; `levels`

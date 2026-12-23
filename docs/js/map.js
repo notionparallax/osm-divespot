@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 
 import { EXTRACT_URL } from "./config.js";
+import { isDiveArea } from "./discover.js";
 import { byId, escapeHtml as esc, shownName, toast } from "./ui.js";
 import { describeAccess, needsDiver, siteMarkerStyle } from "./sitestyle.js";
 import { reportUrl } from "./report.js";
@@ -147,7 +148,14 @@ export function createMapController({
       ${access ? `<br>${esc(access)}` : ""}
       ${why ? `<br>${esc(why)}` : ""}
       <br>${reportLink({ id: feature.id, name: tags.name || "", lat: feature.geometry.coordinates[1], lon: feature.geometry.coordinates[0] })}`;
-    if (getServer() === "live") {
+    if (isDiveArea(type, tags)) {
+      // AI-generated (Claude): a whole lake or other area tagged for diving.
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent =
+        "This whole area is tagged for diving. OSM-divespot doesn't edit whole areas: place the pin where divers get in to check or add the dive point.";
+      div.append(p);
+    } else if (getServer() === "live") {
       const button = document.createElement("button");
       button.textContent = "Check or correct this site";
       button.onclick = () => {

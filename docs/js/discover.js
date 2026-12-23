@@ -37,6 +37,19 @@ export function isDiveSite(tags) {
   return true;
 }
 
+/**
+ * AI-generated (Claude): an area, such as a lake, tagged sport=scuba_diving
+ * as a whole. It is shown as the water around the sites, not offered for
+ * editing, since the page doesn't tag whole lakes or seas.
+ */
+export function isDiveArea(type, tags) {
+  return (
+    type === "way" &&
+    tags["scuba_diving:divespot"] === undefined &&
+    isDiveSite(tags)
+  );
+}
+
 /** What kind of taggable feature this is, or null if it isn't one we offer. */
 export function featureKind(tags) {
   const natural = tags.natural;
@@ -88,6 +101,7 @@ export function fromOverpass(json) {
       tags: e.tags || {},
       lat: e.lat ?? e.center?.lat,
       lon: e.lon ?? e.center?.lon,
+      ...editInfo(e),
       ...(inside.has(`${e.type}/${e.id}`) ? { inside: true } : {}),
     }))
     .filter(
@@ -96,6 +110,13 @@ export function fromOverpass(json) {
         Number.isFinite(e.lat) &&
         Number.isFinite(e.lon),
     );
+}
+
+// When the element was last edited and how many versions it has, if known.
+function editInfo(e) {
+  return e.timestamp && e.version
+    ? { timestamp: e.timestamp, version: e.version }
+    : {};
 }
 
 /** Normalise an OSM API /map.json response. Ways get the average of their nodes in the response. */
@@ -113,6 +134,7 @@ export function fromApiMap(json) {
         tags: e.tags,
         lat: e.lat,
         lon: e.lon,
+        ...editInfo(e),
       });
     } else if (e.type === "way") {
       const pts = (e.nodes || []).map((id) => nodes.get(id)).filter(Boolean);
@@ -123,6 +145,7 @@ export function fromApiMap(json) {
         tags: e.tags,
         lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
         lon: pts.reduce((s, p) => s + p.lon, 0) / pts.length,
+        ...editInfo(e),
       });
     }
   }
@@ -144,7 +167,14 @@ export function sortNearby(elements, lat, lon) {
       key,
       distance: distanceMetres(lat, lon, e.lat, e.lon),
     };
-    if (isDiveSite(e.tags)) {
+    if (isDiveArea(e.type, e.tags)) {
+      if (item.distance <= SITE_RADIUS_M)
+        features.push({
+          ...item,
+          kind: featureKind(e.tags) || "area",
+          forDiving: true,
+        });
+    } else if (isDiveSite(e.tags)) {
       if (item.distance <= SITE_RADIUS_M) sites.push(item);
     } else {
       const kind = featureKind(e.tags);
@@ -153,6 +183,42 @@ export function sortNearby(elements, lat, lon) {
   }
   const byDistance = (x, y) => x.distance - y.distance;
   return { sites: sites.sort(byDistance), features: features.sort(byDistance) };
+}
+
+export const DUPLICATE_RADIUS_M = 100;
+
+// A name reduced to its letters and digits, so "Gouldens Sinkhole" and
+// "gouldens sinkhole" match.
+const nameKey = (tags) =>
+  (tags.name || "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * AI-generated (Claude): dive sites that may be the same place mapped
+ * twice: the same name, within 100 m of each other. Returns each site's
+ * key with the keys of the others it may duplicate.
+ */
+export function possibleDuplicates(sites) {
+  const twins = new Map();
+  for (const a of sites) {
+    const key = nameKey(a.tags);
+    if (!key) continue;
+    const others = sites.filter(
+      (b) =>
+        b !== a &&
+        nameKey(b.tags) === key &&
+        distanceMetres(a.lat, a.lon, b.lat, b.lon) <= DUPLICATE_RADIUS_M,
+    );
+    if (others.length)
+      twins.set(
+        a.key,
+        others.map((b) => b.key),
+      );
+  }
+  return twins;
 }
 
 /** The Overpass query for everything the page needs around a point. */
@@ -177,5 +243,5 @@ is_in(${at})->.inside;
 )->.around;
 .around out ids;
 (.near; .around;);
-out tags center;`;
+out meta center;`;
 }

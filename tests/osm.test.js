@@ -11,7 +11,10 @@ import {
   sortNearby,
   overpassQuery,
   areasAround,
+  isDiveArea,
+  possibleDuplicates,
 } from "../docs/js/discover.js";
+import { cardFacts } from "../docs/js/nearby.js";
 import { distanceMetres, bboxAround } from "../docs/js/geo.js";
 import { httpErrorMessage, saveChangeset } from "../docs/js/osm.js";
 
@@ -308,4 +311,109 @@ test("saveChangeset retries closing and reports a persistent close failure", asy
     globalThis.DOMParser = oldParser;
   }
   assert.ok(calls.every((url) => url.includes("/api/0.6/")));
+});
+
+// AI-generated (Claude): issue #1, Gouldens Sinkhole.
+test("a lake tagged for diving is context, not a site to edit", () => {
+  const elements = fromOverpass({
+    elements: [
+      { type: "way", id: 1416212152 },
+      {
+        type: "way",
+        id: 1416212152,
+        center: { lat: -37.94647, lon: 140.68279 },
+        timestamp: "2026-11-01T00:00:00Z",
+        version: 2,
+        tags: {
+          name: "Gouldens Sinkhole",
+          natural: "water",
+          water: "sinkhole",
+          sport: "scuba_diving",
+        },
+      },
+      {
+        type: "node",
+        id: 13014662611,
+        lat: -37.94645,
+        lon: 140.6828,
+        timestamp: "2026-12-02T04:50:25Z",
+        version: 3,
+        tags: {
+          name: "Gouldens Sinkhole",
+          "scuba_diving:divespot": "entry",
+          sport: "scuba_diving",
+        },
+      },
+    ],
+  });
+  assert.equal(elements[1].version, 3);
+  assert.ok(isDiveArea("way", elements[0].tags));
+  assert.ok(!isDiveArea("node", elements[0].tags));
+  assert.ok(
+    !isDiveArea("way", {
+      sport: "scuba_diving",
+      "scuba_diving:divespot": "yes",
+    }),
+  );
+  const { sites, features } = sortNearby(elements, -37.94646, 140.6828);
+  assert.deepEqual(
+    sites.map((s) => s.key),
+    ["node/13014662611"],
+  );
+  assert.deepEqual(
+    features.map((f) => [f.key, f.kind, f.forDiving, f.inside]),
+    [["way/1416212152", "lake", true, true]],
+  );
+});
+
+test("a far-off area tagged for diving isn't listed", () => {
+  const area = {
+    type: "way",
+    id: 9,
+    lat: 0,
+    lon: 0.01,
+    tags: { natural: "reef", sport: "scuba_diving" },
+  };
+  assert.deepEqual(sortNearby([area], 0, 0).features, []);
+});
+
+test("sites with the same name within 100 m may be duplicates", () => {
+  const site = (id, lat, name) => ({
+    key: `node/${id}`,
+    lat,
+    lon: 140.68,
+    tags: { name },
+  });
+  const twins = possibleDuplicates([
+    site(1, -37.9464, "Gouldens Sinkhole"),
+    site(2, -37.9465, "gouldens  sinkhole"),
+    site(3, -37.9, "Gouldens Sinkhole"),
+    site(4, -37.9464, "Ela Elap"),
+    site(5, -37.9464, ""),
+    site(6, -37.9464, ""),
+  ]);
+  assert.deepEqual(Object.fromEntries(twins), {
+    "node/1": ["node/2"],
+    "node/2": ["node/1"],
+  });
+});
+
+test("cards say what each element is", () => {
+  const node = {
+    type: "node",
+    timestamp: "2026-12-02T04:50:25Z",
+    version: 3,
+    tags: {
+      "scuba_diving:divespot": "entry",
+      natural: "cave_entrance",
+      waterway: "access_point",
+      "scuba_diving:entry": "ladder;steps",
+      "scuba_diving:maxdepth": "17",
+    },
+  };
+  assert.equal(
+    cardFacts(node, { site: true, locale: "en-AU" }),
+    "Way in (old entry tag) · Cave entrance · point · in by ladder or by steps · 17 m deep · 3 edits, the last on 2 Dec 2026",
+  );
+  assert.equal(cardFacts({ type: "way", tags: { natural: "water" } }), "area");
 });

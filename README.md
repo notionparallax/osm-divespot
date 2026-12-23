@@ -11,7 +11,7 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 First-time visitors see a short welcome, which **About** in the header opens again. [`docs/help.html`](docs/help.html) is the help page: two flowcharts and nine worked examples. The flowcharts are written in Mermaid in [`diagrams/`](diagrams/README.md) and rendered to SVG.
 
 1. **Place the pin.** Click the map at street level, paste coordinates, or arrive from a link that carries a position. The **Satellite** layer has Esri's place names on top, so the photos can be found by country, island, water or town.
-2. **Check what's nearby.** The page lists dive sites within 500 m. It also shows mapped lakes, beaches, reefs, piers, slipways and pools as context for placing an entry point.
+2. **Check what's nearby.** The page lists dive sites within 500 m. Each says what it is, whether it's a point or an area, how divers get in, how deep it is and when it was last edited, so sites with the same name can be told apart. Two sites with the same name within 100 m are marked as possibly mapped twice. It also shows mapped lakes, beaches, reefs, piers, slipways and pools as context for placing an entry point. A whole lake or other area tagged `sport=scuba_diving` is shown as context too, not offered for editing.
 3. **Choose one:**
    - confirm or correct an existing dive site;
    - add dive details to an existing access point, pier, cave entrance, sinkhole, spring or slipway node;
