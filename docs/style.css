@@ -36,7 +36,11 @@ main { flex: 1; display: flex; min-height: 0; }
   main { flex-direction: column-reverse; }
   #panel { width: 100%; border-right: 0; border-top: 1px solid var(--line); }
   #map { flex: none; height: 45vh; }
+  #small-screen:not([hidden]) { display: flex; }
 }
+/* AI-generated (Claude): the phone warning shows only on narrow screens. */
+#small-screen { display: none; gap: 12px; align-items: center; padding: 8px 16px; background: var(--changed); border-bottom: 1px solid var(--line); font-size: 14px; }
+#small-screen p { margin: 0; flex: 1; }
 h2 { font-size: 17px; margin: 0 0 8px; }
 h3 { font-size: 15px; margin: 16px 0 6px; }
 p { margin: 6px 0; }

@@ -494,10 +494,33 @@ function setupWelcome() {
   if (!welcomed) dialog.showModal();
 }
 
+// AI-generated (Claude): on a narrow screen, say the page isn't designed
+// for phones yet. The CSS shows it only below the narrow-layout width; OK
+// hides it for good.
+const SMALL_SCREEN_KEY = "osm-divespot-small-screen-ok";
+function setupSmallScreenWarning() {
+  const note = $("small-screen");
+  try {
+    if (localStorage.getItem(SMALL_SCREEN_KEY)) return;
+  } catch {
+    /* no storage: show it each visit */
+  }
+  note.hidden = false;
+  $("small-screen-ok").onclick = () => {
+    note.hidden = true;
+    try {
+      localStorage.setItem(SMALL_SCREEN_KEY, "1");
+    } catch {
+      /* private browsing */
+    }
+  };
+}
+
 async function start() {
   setupServerSelect();
   setupTips();
   setupWelcome();
+  setupSmallScreenWarning();
   try {
     state.allowlist = parseAllowlist(
       await (await fetch("editable-tags.txt")).text(),
