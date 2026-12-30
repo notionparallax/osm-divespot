@@ -35,14 +35,16 @@ const heading = (label, help) => `${esc(label)}${help ? ` ${tip(help)}` : ""}`;
 
 // The tips' wording, kept together so it reads as one voice.
 const HELP = {
-  site: "Somewhere divers would write in their logbook as the site, such as Shark Point or the SS Yongala. Put the pin where divers get in: at the water's edge, or where the boat drops them.",
+  site: "Whatever the name in your logbook belongs to, with the pin on it. If you'd log the wreck, that's the wreck, even if you swim out to it. If you'd log the bay or the entry, that's where you get in.",
   attraction:
-    "Something divers swim to during a dive that starts somewhere else, such as a numbered drum on a trail, a sculpture or a swim-through. Put the pin on it.",
+    "Something you see on a dive that you'd log under another name, such as a numbered drum on a trail, a sculpture or a sunken plane in a quarry. Put the pin on it.",
   access:
-    "Steps, a ladder or a beach that divers use for more than one site, or only to get out. Only needed when it isn't already a dive site's pin.",
+    "Steps, a ladder or a beach that divers use to get in or out, but wouldn't log as the site, such as the beach you swim out to a wreck from. Only needed when it isn't already a dive site's pin. It needs no name: use the description to say what it's for.",
   name: "The name divers use locally. A dive site needs one; for the others it's optional.",
   entry:
-    "Tick every way in. Put the pin at the water's edge, or at the end of the pier. Steps and ladders also get steps=yes or ladder=yes, which other apps read.",
+    "Tick every way divers reach the site. If the site is where they get in, put the pin at the water's edge, or where the steps or ladder meet the water. Steps and ladders also get steps=yes or ladder=yes, which other apps read.",
+  offshore:
+    "Tick this if divers swim out to the site, so the pin isn't where they get in. A wreck, or a site boats go to, is treated this way already. Add the place where they get in as its own pin, if it isn't mapped yet.",
   exit: "Most places work both ways. In only: you can't get out there, such as jumping in off rocks. Out only: you can only get out there. If it depends on the time of day or the season, save this first, then add a scuba_diving:exit:conditional tag in a full OpenStreetMap editor such as iD.",
   kind: "Reef or wall: natural, including swim-throughs and gullies. Wreck: a sunken ship, plane or vehicle, whether it sank or was sunk for divers. Artificial: anything else made or placed by people, such as a sculpture or an artificial reef. Cave: anything with an overhead.",
   water:
@@ -103,7 +105,7 @@ export function pointFields(start, { insideWater = false } = {}) {
   <fieldset class="field"><legend>What is this pin?</legend><div class="choices stacked">
     ${radio("level", "yes", "A dive site", start.level === "yes", { help: HELP.site })}
     ${radio("level", "attraction", "Something to see on a dive", start.level === "attraction", { help: HELP.attraction })}
-    ${radio("level", "access_point", "A way in or out shared by several sites", start.level === "access_point", { help: HELP.access })}
+    ${radio("level", "access_point", "A way in or out that isn't the site itself", start.level === "access_point", { help: HELP.access })}
   </div></fieldset>
   <label class="field"><span>${heading("Name", HELP.name)}</span>
     <input type="text" name="name" value="${esc(start.name)}" placeholder="The name divers use locally"></label>
@@ -114,6 +116,7 @@ export function pointFields(start, { insideWater = false } = {}) {
     <fieldset class="field"><legend>${heading("How do divers get in?", HELP.entry)}</legend><div class="choices">
       ${ENTRY_VALUES.map((value) => check("entry", value, value[0].toUpperCase() + value.slice(1), start.entry.includes(value), value === "boat" ? { levels: "yes" } : {})).join("")}
     </div></fieldset>
+    <div class="field level-only" data-levels="yes"><label><input type="checkbox" name="offshore"${start.offshore ? " checked" : ""}> The pin is out in the water, and divers swim to it ${tip(HELP.offshore)}</label></div>
     <fieldset class="field"><legend>${heading("Which way?", HELP.exit)}</legend><div class="choices">
       ${radio("exit", "", "In and out", start.exit === "")}
       ${radio("exit", "no", "In only", start.exit === "no")}
@@ -267,6 +270,9 @@ export function collectAnswers(form, start) {
     name: value("name"),
     names,
     entry: checked("entry"),
+    offshore: visible(field("offshore"))
+      ? field("offshore").checked
+      : start.offshore,
     exit: chosen("exit"),
     waterbody: value("waterbody"),
     maxdepth: value("maxdepth"),

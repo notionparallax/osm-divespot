@@ -24,18 +24,18 @@
   <p><a class="button primary" href="./">Start mapping</a></p>
 
   <h2>What do you want to do?</h2>
-  <img class="flow" src="img/flow-task.svg" alt="Flowchart. If a dive site is on the map as a dot, click it to check or correct it. If it's an orange ring, click it, choose Map this site, and move the pin to where it really is. If nothing is there, place the pin where divers get in. Then check what's nearby: if it's already mapped, check or correct it; if not, add a new point. If you've dived it, review and save; if not, leave a note instead.">
+  <img class="flow" src="img/flow-task.svg" alt="Flowchart. If a dive site is on the map as a dot, click it to check or correct it. If it's an orange ring, click it, choose Map this site, and move the pin to where it really is. If nothing is there, place the pin on the dive site. Then check what's nearby: if it's already mapped, check or correct it; if not, add a new point. If you've dived it, review and save; if not, leave a note instead.">
 
   <h2>What is this pin?</h2>
-  <p>The form's first question. Most sites are a single pin: a dive site, placed where divers get in.</p>
-  <img class="flow" src="img/flow-pin.svg" alt="Flowchart. Would a diver write it in their logbook as the site? Then it's a dive site. If not, do divers see it during a dive that starts somewhere else? Then it's something to see on a dive. If not, do divers get in or out there, for several sites or out only? Then it's a way in or out. Otherwise it probably isn't a dive point: leave a note.">
+  <p>The form's first question. A dive site is whatever the name in your logbook belongs to, and the pin goes on it. If you'd log a wreck by its name, the site is the wreck, even if you swim out to it from a beach. If you'd log the bay or the entry, the site is where you get in.</p>
+  <img class="flow" src="img/flow-pin.svg" alt="Flowchart. Would a diver write it in their logbook as the site? Then it's a dive site. If not, do divers see it on a dive they'd log under another name? Then it's something to see on a dive. If not, do divers get in or out there? Then it's a way in or out. Otherwise it probably isn't a dive point: leave a note.">
 
   <h2>Examples</h2>
 
   <section class="scenario">
     <h3>1. Your dive log sent you here with a new site</h3>
     <ol>
-      <li>The pin is where your dive log put it. Check it's where you got in; drag it if not.</li>
+      <li>The pin is where your dive log put it. Dive logs often save where you got in, or where the boat was. Drag it if that isn't the site.</li>
       <li>Look at <strong>Is it already mapped?</strong> If the site is listed, choose <strong>This is it</strong> instead of adding a duplicate.</li>
       <li>Otherwise choose <strong>None of these: add a new dive site</strong>, fill in the form, and save.</li>
     </ol>
@@ -56,7 +56,7 @@
     <p>Orange rings are sites divers log on <a href="https://dive-sites.net">dive-sites.net</a> that aren't in OpenStreetMap yet. Their positions come from divers' logs and can be hundreds of metres out.</p>
     <ol>
       <li>Click the ring, then <strong>Map this site</strong>.</li>
-      <li>Drag the pin to where you know divers get in.</li>
+      <li>Drag the pin to where you know the site is.</li>
       <li><strong>Check what's nearby</strong>, then add it as a dive site.</li>
     </ol>
   </section>
@@ -64,7 +64,7 @@
   <section class="scenario">
     <h3>4. You dived somewhere that isn't on the map at all</h3>
     <ol>
-      <li>Zoom in to street level and click where divers get in. Switch to <strong>Satellite</strong> to see the shore.</li>
+      <li>Zoom in to street level and click on the site: where divers get in, or the wreck or reef itself if that's what they log. Switch to <strong>Satellite</strong> to see the shore.</li>
       <li><strong>Check what's nearby</strong>, then <strong>add a new dive site</strong>.</li>
       <li>Choose <strong>A dive site</strong>, give it the name divers use, and fill in what you know. Everything but the name is optional.</li>
     </ol>
@@ -74,8 +74,8 @@
     <h3>5. You get in at one place and out at another</h3>
     <p>For example, at Shark Point in Sydney divers jump in off the rocks, and swim round to the steps at Clovelly to get out.</p>
     <ol>
-      <li>Map the site where divers get in, as <strong>A dive site</strong>, with <strong>Which way?</strong> set to <strong>In only</strong>.</li>
-      <li>Then add the exit as <strong>A way in or out shared by several sites</strong>, set to <strong>Out only</strong>. It needs no name.</li>
+      <li>Map where divers get in, as <strong>A dive site</strong>, with <strong>Which way?</strong> set to <strong>In only</strong>.</li>
+      <li>Then add the exit as <strong>A way in or out that isn't the site itself</strong>, set to <strong>Out only</strong>. It needs no name.</li>
     </ol>
   </section>
 
@@ -83,7 +83,7 @@
     <h3>6. There's an underwater trail</h3>
     <p>For example, the numbered drums on the Gordons Bay trail in Sydney.</p>
     <ol>
-      <li>Map the site itself, where divers get in, as <strong>A dive site</strong>.</li>
+      <li>Divers log it as Gordons Bay, so map where they get in, as <strong>A dive site</strong>.</li>
       <li>Add each marker as <strong>Something to see on a dive</strong>, with its pin on the marker. It needs no name.</li>
     </ol>
   </section>
@@ -98,7 +98,17 @@
   </section>
 
   <section class="scenario">
-    <h3>8. You haven't dived it, or don't want an account</h3>
+    <h3>8. You swim out to a wreck from the beach</h3>
+    <p>For example, the Omeo at Coogee in Western Australia. Divers log the wreck's name, so the wreck is the site.</p>
+    <ol>
+      <li>Put the pin on the wreck, and map it as <strong>A dive site</strong>. Tick <strong>Shore</strong>, and set <strong>What do you dive?</strong> to <strong>Wreck</strong>.</li>
+      <li>Then add the place where divers get in as <strong>A way in or out that isn't the site itself</strong>. It needs no name; say what it's for in the description, such as "Shore entry for the Omeo wreck".</li>
+      <li>For a reef or anything else you swim out to and log by its own name, do the same, and tick <strong>The pin is out in the water, and divers swim to it</strong>.</li>
+    </ol>
+  </section>
+
+  <section class="scenario">
+    <h3>9. You haven't dived it, or don't want an account</h3>
     <ol>
       <li>Fill in the form as far as you can, and choose <strong>Review the changes</strong>.</li>
       <li>Choose <strong>Leave a note instead</strong>. The details go on the map as a note, and a local mapper checks them before anything is added.</li>
@@ -106,7 +116,7 @@
   </section>
 
   <section class="scenario">
-    <h3>9. The site is closed, private or doesn't exist</h3>
+    <h3>10. The site is closed, private or doesn't exist</h3>
     <ol>
       <li>Click its dot or ring, then <strong>Something wrong with this site?</strong></li>
       <li>Say what's wrong in the form that opens. Reports are checked by hand. Please don't delete sites yourself.</li>

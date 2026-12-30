@@ -33,9 +33,10 @@ export const WATERBODIES = {
 export const ENTRY_VALUES = ["shore", "boat", "pier", "steps", "ladder"];
 
 /**
- * Values of scuba_diving:divespot the form offers. yes: a dive site, with
- * its pin where divers get in. attraction: something divers swim to during
- * a dive. access_point: a way in or out shared by several sites, or out only.
+ * Values of scuba_diving:divespot the form offers. yes: a dive site, which is
+ * whatever the name in a diver's logbook belongs to, with the pin on it.
+ * attraction: something seen on a dive that's logged under another name.
+ * access_point: a way in or out that isn't the site itself.
  */
 export const LEVELS = ["yes", "attraction", "access_point"];
 
@@ -45,7 +46,7 @@ export const EXITS = ["", "no", "only"];
 /** Entries from land or a structure, which make a point a waterway=access_point. */
 export const ACCESS_POINT_ENTRIES = ["shore", "pier", "steps", "ladder"];
 
-/** True when the only way in is by boat: then the pin is both the entry and the site. */
+/** True when the only way in is by boat: then the point is always the site. */
 export const boatOnly = (entries) =>
   entries.length === 1 && entries[0] === "boat";
 
@@ -225,7 +226,7 @@ export function guessWaterbody(tags) {
  * seabed chart attribute, and scuba_diving:type=attraction becomes
  * artificial. Used whenever a diver saves, so old tags change only alongside
  * an edit someone made. divespot=entry isn't changed here: most old entries
- * are dive sites (yes), some are shared ways in (access_point), and only a
+ * are dive sites (yes), some are only ways in (access_point), and only a
  * diver can say which (see oldEntry).
  */
 export function migrateTags(tags) {
@@ -263,6 +264,8 @@ export function answersFromTags(tags) {
   return {
     kind: guessKind(tags),
     level: LEVELS.includes(divespot) ? divespot : "",
+    // Not stored in the tags: the diver says so when it matters.
+    offshore: false,
     name: tags.name || "",
     names,
     entry: splitList(tags["scuba_diving:entry"]).filter((v) =>
@@ -407,7 +410,7 @@ export function buildPointTags(
   // Kind-specific tags are written only when the diver chose the kind, or for a new point.
   const kind = a.kind || (isNew ? "other" : null);
   const level = t["scuba_diving:divespot"];
-  // Where divers get in: a dive site's pin, or a shared way in or out.
+  // A point with a way in: a dive site, or a way in or out.
   const isEntry = level === "access_point" || level === "yes";
   const addAbsent = (key, value) => {
     if (t[key] !== undefined) return;
@@ -454,9 +457,19 @@ export function buildPointTags(
     overhead(a.cave);
   }
   if (a.waterbody === "spring" && isEntry) addAbsent("natural", "spring");
+  // The pin goes on whatever the logbook name belongs to, which may be out in
+  // the water: always for a wreck, for anywhere boats also drop divers, and
+  // where the diver says so. Then the entry says how divers reach the site,
+  // and the general tags for steps, ladders and access points would be wrong.
+  const entries = splitList(t["scuba_diving:entry"]);
+  const offshore =
+    level === "yes" &&
+    (Boolean(a.offshore) ||
+      entries.includes("boat") ||
+      t.historic === "wreck" ||
+      splitList(t["scuba_diving:type"]).includes("wreck"));
   // Steps and ladders are also general tags that swimmers' apps read.
-  if ((isNew || "entry" in a) && isEntry) {
-    const entries = splitList(t["scuba_diving:entry"]);
+  if ((isNew || "entry" in a) && isEntry && !offshore) {
     if (entries.includes("steps")) addAbsent("steps", "yes");
     if (entries.includes("ladder")) addAbsent("ladder", "yes");
   }
@@ -480,12 +493,12 @@ export function buildPointTags(
   }
   applyPointAnswers(t, a);
 
-  // A dive site's pin or a shared way in, reached from land or a structure, is
-  // where divers get into the water: waterway=access_point, which swimmers
-  // and kayakers share. Not where the water is below ground, in a cave,
+  // A dive site or a way in, reached from land or a structure, is where
+  // divers get into the water: waterway=access_point, which swimmers and
+  // kayakers share. Not where the pin is offshore; not where the water is below ground, in a cave,
   // cavern or mine, since the point marks the entrance and not the waterline;
-  // not on a sinkhole or spring, which is the way in already; not for a
-  // boat-only dive; and not on a way, such as a pier drawn as an area.
+  // not on a sinkhole or spring, which is the way in already; and not on a
+  // way, such as a pier drawn as an area.
   const touchedEntry = isNew || "level" in a || "entry" in a || "kind" in a;
   const underground = splitList(t["scuba_diving:type"]).some((v) =>
     ["cave", "cavern", "mine"].includes(v),
@@ -496,11 +509,10 @@ export function buildPointTags(
     touchedEntry &&
     isNode &&
     isEntry &&
+    !offshore &&
     !viaFeature &&
     t.leisure !== "slipway" &&
-    splitList(t["scuba_diving:entry"]).some((v) =>
-      ACCESS_POINT_ENTRIES.includes(v),
-    )
+    entries.some((v) => ACCESS_POINT_ENTRIES.includes(v))
   ) {
     addAbsent("waterway", "access_point");
   }

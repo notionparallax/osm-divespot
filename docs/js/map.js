@@ -153,7 +153,7 @@ export function createMapController({
       const p = document.createElement("p");
       p.className = "muted";
       p.textContent =
-        "This whole area is tagged for diving. OSM-divespot doesn't edit whole areas: place the pin where divers get in to check or add the dive point.";
+        "This whole area is tagged for diving. OSM-divespot doesn't edit whole areas: place a pin on the dive site to check or add it.";
       div.append(p);
     } else if (getServer() === "live") {
       const button = document.createElement("button");

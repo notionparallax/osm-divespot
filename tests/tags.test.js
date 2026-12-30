@@ -629,6 +629,40 @@ test("a charted seabed, weed or seagrass object isn't changed", () => {
   );
 });
 
+test("a site out in the water isn't an access point, but its way in is", () => {
+  const site = (answers) => {
+    const tags = buildPointTags(
+      {},
+      { level: "yes", name: "Site", entry: ["shore", "steps"], ...answers },
+      { isNew: true },
+    );
+    checkChange({}, tags, allowlist);
+    return tags;
+  };
+  // A wreck, a site boats also go to, and one the diver says is offshore.
+  for (const answers of [
+    { kind: "wreck" },
+    { kind: "reef", entry: ["boat", "shore", "steps"] },
+    { kind: "reef", offshore: true },
+  ]) {
+    const tags = site(answers);
+    assert.equal(tags.waterway, undefined);
+    assert.equal(tags.steps, undefined);
+    assert.ok(tags["scuba_diving:entry"].includes("shore"));
+    assert.equal(tags["scuba_diving:divespot"], "yes");
+  }
+  // A reef logged by its entry has its pin at the water's edge.
+  const reef = site({ kind: "reef" });
+  assert.equal(reef.waterway, "access_point");
+  assert.equal(reef.steps, "yes");
+  // The way in to a wreck is on land, whatever was ticked before.
+  const beach = site({ level: "access_point", offshore: true });
+  assert.equal(beach.waterway, "access_point");
+  // An existing wreck stays off the shore when its entry is corrected.
+  const wreck = { historic: "wreck", "scuba_diving:divespot": "yes" };
+  assert.equal(buildPointTags(wreck, { entry: ["shore"] }).waterway, undefined);
+});
+
 test("direction, water and steps", () => {
   const steps = buildPointTags(
     {},

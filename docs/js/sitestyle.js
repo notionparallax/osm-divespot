@@ -13,7 +13,7 @@ export const COLOURS = {
   attractionEdge: "#5c6670",
 };
 
-// What the element is, from scuba_diving:divespot. A shared way in or out
+// What the element is, from scuba_diving:divespot. A way in or out
 // is access_point; older edits called it entry.
 export function siteKind(tags) {
   const divespot = tags["scuba_diving:divespot"];

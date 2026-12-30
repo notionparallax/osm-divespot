@@ -284,7 +284,7 @@ function renderDetails() {
     for (const block of form.querySelectorAll(".level-only"))
       block.hidden =
         Boolean(level) && !block.dataset.levels.split(" ").includes(level);
-    // "Out only" is for a shared way in or out; a hidden choice can't stay picked.
+    // "Out only" is for a way in or out; a hidden choice can't stay picked.
     const exit = form.querySelector("input[name=exit]:checked");
     if (exit?.closest(".level-only[hidden]"))
       form.querySelector('input[name=exit][value=""]').checked = true;
@@ -298,7 +298,7 @@ function renderDetails() {
       form
         .querySelector("#name-rows")
         .insertAdjacentHTML("beforeend", nameRow());
-  // A boat dive is entered where it's dived: pick "both" when boat is the only entry.
+  // A boat dive is entered where it's dived: pick "a dive site" when boat is the only entry.
   for (const scope of form.querySelectorAll("[data-scope=point]")) {
     for (const box of scope.querySelectorAll("input[name=entry]")) {
       box.addEventListener("change", () => {
