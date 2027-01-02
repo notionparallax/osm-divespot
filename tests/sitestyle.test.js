@@ -69,15 +69,29 @@ test("names fall back to a ref, then a misplaced name", () => {
 });
 
 test("a way in or out is green whatever it's called, and needs no name", () => {
-  const steps = { "scuba_diving:divespot": "access_point" };
-  assert.equal(siteKind(steps), "entry");
-  assert.equal(needsDiver(steps), "");
+  for (const steps of [
+    { waterway: "access_point", sport: "scuba_diving" },
+    { "scuba_diving:divespot": "access_point" },
+  ]) {
+    assert.equal(siteKind(steps), "entry");
+    assert.equal(needsDiver(steps), "");
+  }
+  // A dive site where divers get in has both tags, and is still a site.
+  assert.equal(
+    siteKind({
+      waterway: "access_point",
+      sport: "scuba_diving",
+      "scuba_diving:divespot": "yes",
+    }),
+    "site",
+  );
 });
 
 test("direction is described in words", () => {
   assert.equal(describeAccess({}), "");
   assert.match(describeAccess({ "scuba_diving:exit": "no" }), /not out/);
   assert.match(describeAccess({ "scuba_diving:exit": "only" }), /only get out/);
+  assert.match(describeAccess({ "scuba_diving:entry": "no" }), /only get out/);
   assert.match(
     describeAccess({
       "scuba_diving:exit": "only",

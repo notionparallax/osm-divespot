@@ -6,6 +6,8 @@
 // hollow marker needs a diver to look at it; a filled one is fine. Orange is
 // kept for the rings of sites still to map.
 
+import { directionFromTags, isWayIn } from "./tags.js";
+
 export const COLOURS = {
   site: "#1769aa",
   entry: "#2e8b57",
@@ -13,11 +15,12 @@ export const COLOURS = {
   attractionEdge: "#5c6670",
 };
 
-// What the element is, from scuba_diving:divespot. A way in or out
-// is access_point; older edits called it entry.
+// What the element is, from scuba_diving:divespot. A way in or out is an access
+// point or slipway for divers with no divespot; older edits gave it access_point or entry.
 export function siteKind(tags) {
   const divespot = tags["scuba_diving:divespot"];
-  if (divespot === "access_point" || divespot === "entry") return "entry";
+  if (isWayIn(tags) || divespot === "access_point" || divespot === "entry")
+    return "entry";
   if (divespot === "attraction") return "attraction";
   return "site";
 }
@@ -47,11 +50,11 @@ export function needsDiver(tags) {
 // AI-generated (Claude): which way divers can use a point, in words, or ""
 // for the usual in and out. Time rules are only mentioned, not decoded.
 export function describeAccess(tags) {
-  const exit = tags["scuba_diving:exit"];
+  const direction = directionFromTags(tags);
   const words =
-    exit === "no"
+    direction === "no"
       ? "Divers can get in here, but not out."
-      : exit === "only"
+      : direction === "only"
         ? "Divers can only get out here."
         : "";
   const timed = Object.keys(tags).some((k) =>

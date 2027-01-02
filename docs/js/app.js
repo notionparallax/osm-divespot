@@ -12,6 +12,7 @@ import {
   boatOnly,
   oldEntry,
   today,
+  waterAround,
   parseDiveDate,
 } from "./tags.js";
 import {
@@ -234,7 +235,7 @@ function renderDetails() {
     note,
   ) => `<label class="field"><span>When you dived it${note}</span>
     <input type="date" id="dived-on" value="${esc(state.arrivalDate || today())}" max="${today()}"></label>`;
-  // Inside a mapped lake or other water, the water already says what kind it is.
+  // Inside a mapped lake or other water, a blank answer doesn't mean the sea.
   const fieldOptions = {
     insideWater: (state.around || []).some((tags) => tags.natural === "water"),
   };
@@ -243,7 +244,7 @@ function renderDetails() {
     state.start.point = answersFromTags({});
     html =
       divedOn("") +
-      `<div data-scope="point">${pointFields({ ...state.start.point, name: state.arrivalName, maxdepth: state.arrivalDepth }, fieldOptions)}</div>`;
+      `<div data-scope="point">${pointFields({ ...state.start.point, name: state.arrivalName, maxdepth: state.arrivalDepth, waterbody: waterAround(state.around || []) }, fieldOptions)}</div>`;
   } else if (state.mode === "existing") {
     const t = state.target;
     $("details-title").textContent = `3. ${displayName(t.tags)}`;

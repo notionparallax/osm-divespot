@@ -3,7 +3,7 @@
 import {
   BOTTOM_CHOICES,
   BOTTOM_LABELS,
-  ENTRY_VALUES,
+  ENTRY_LABELS,
   GROWTH_LABELS,
   KINDS,
   WATERBODIES,
@@ -29,8 +29,14 @@ export const FEATURE_LABELS = {
 // shows the option only for those values of the "What is this pin?" question.
 const radio = (name, value, label, checked, { help = "", levels = "" } = {}) =>
   `<label${levels ? ` class="level-only" data-levels="${levels}"` : ""}><input type="radio" name="${name}" value="${esc(value)}"${checked ? " checked" : ""}> ${esc(label)}${help ? ` ${tip(help)}` : ""}</label>`;
-const check = (name, value, label, checked, { levels = "" } = {}) =>
-  `<label${levels ? ` class="level-only" data-levels="${levels}"` : ""}><input type="checkbox" name="${name}" value="${esc(value)}"${checked ? " checked" : ""}> ${esc(label)}</label>`;
+const check = (
+  name,
+  value,
+  label,
+  checked,
+  { levels = "", fixed = false } = {},
+) =>
+  `<label${levels ? ` class="level-only" data-levels="${levels}"` : ""}><input type="checkbox" name="${name}" value="${esc(value)}"${checked ? " checked" : ""}${fixed ? " disabled" : ""}> ${esc(label)}</label>`;
 const heading = (label, help) => `${esc(label)}${help ? ` ${tip(help)}` : ""}`;
 
 // The tips' wording, kept together so it reads as one voice.
@@ -42,11 +48,11 @@ const HELP = {
     "Steps, a ladder or a beach that divers use to get in or out, but wouldn't log as the site, such as the beach you swim out to a wreck from. Only needed when it isn't already a dive site's pin. It needs no name: use the description to say what it's for.",
   name: "The name divers use locally. A dive site needs one; for the others it's optional.",
   entry:
-    "Tick every way divers reach the site. If the site is where they get in, put the pin at the water's edge, or where the steps or ladder meet the water. Steps and ladders also get steps=yes or ladder=yes, which other apps read.",
+    "Tick every way divers reach the site. If the site is where they get in, put the pin at the water's edge, or where the steps or ladder meet the water. Steps and ladders are tags that other apps read too.",
   offshore:
-    "Tick this if divers swim out to the site, so the pin isn't where they get in. A wreck, or a site boats go to, is treated this way already. Add the place where they get in as its own pin, if it isn't mapped yet.",
-  exit: "Most places work both ways. In only: you can't get out there, such as jumping in off rocks. Out only: you can only get out there. If it depends on the time of day or the season, save this first, then add a scuba_diving:exit:conditional tag in a full OpenStreetMap editor such as iD.",
-  kind: "Reef or wall: natural, including swim-throughs and gullies. Wreck: a sunken ship, plane or vehicle, whether it sank or was sunk for divers. Artificial: anything else made or placed by people, such as a sculpture or an artificial reef. Cave: anything with an overhead.",
+    "Tick this if divers swim out to the site, so the pin isn't where they get in. A wreck, or a site boats go to, is treated this way already. Add the place where they get in as its own pin, with any steps or ladder, if it isn't mapped yet.",
+  exit: "Most places work both ways. In only: you can't get out there, such as jumping in off rocks. Out only: you can only get out there. If it depends on the time of day or the season, save this first, then add a scuba_diving:entry:conditional or scuba_diving:exit:conditional tag in a full OpenStreetMap editor such as iD.",
+  kind: "Reef or wall: natural, including swim-throughs and gullies. Wreck: a sunken ship, plane or vehicle, whether it sank or was sunk for divers. Artificial reef: structures put on the bottom to make a reef. Cave: anything with an overhead. Other: anything else, such as a sculpture.",
   water:
     "Freshwater needs less lead, and quarries, sinkholes, springs and underground water need different planning. Leave it as sea for the ocean, including sea caves. Underground is for a cave or flooded mine reached from land, with no spring, sinkhole or lake.",
   bottom:
@@ -55,8 +61,13 @@ const HELP = {
     "What grows on the bottom. Nautical charts map seagrass, kelp and weed separately from the seabed itself.",
   wiki: "The wreck's Wikipedia article or Wikidata item. OpenStreetMap keeps background links to these two.",
 };
+// A value already in OpenStreetMap that isn't one of ours is offered as it is,
+// or saving anything else would quietly remove it.
 const options = (pairs, selected) =>
-  pairs
+  (pairs.some(([value]) => value === selected)
+    ? pairs
+    : [...pairs, [selected, selected]]
+  )
     .map(
       ([value, label]) =>
         `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label)}</option>`,
@@ -72,7 +83,7 @@ export function nameRow(lang = "", name = "") {
  * The form for one dive point. Which fields show depends on the answer to
  * "What is this pin?" (.level-only) and on what divers dive (.kind-only);
  * app.js keeps them in step. `insideWater`: the pin is inside a mapped lake
- * or other water, which already says what kind of water it is.
+ * or other water, so a blank answer doesn't mean the sea.
  */
 export function pointFields(start, { insideWater = false } = {}) {
   const names = Object.entries(start.names)
@@ -114,8 +125,15 @@ export function pointFields(start, { insideWater = false } = {}) {
     <button type="button" class="link" id="add-name">Add a name in another language</button></details>
   <div class="level-only" data-levels="yes access_point">
     <fieldset class="field"><legend>${heading("How do divers get in?", HELP.entry)}</legend><div class="choices">
-      ${ENTRY_VALUES.map((value) => check("entry", value, value[0].toUpperCase() + value.slice(1), start.entry.includes(value), value === "boat" ? { levels: "yes" } : {})).join("")}
-    </div></fieldset>
+      ${Object.entries(ENTRY_LABELS)
+        .map(([value, label]) =>
+          check("entry", value, label, start.entry.includes(value), {
+            levels: value === "boat" ? "yes" : "",
+            fixed: start.mappedEntry.includes(value),
+          }),
+        )
+        .join("")}
+    </div>${start.mappedEntry.length ? '<p class="hint">Greyed-out ones are already on the map as general tags, so they can only be removed in a full OpenStreetMap editor.</p>' : ""}</fieldset>
     <div class="field level-only" data-levels="yes"><label><input type="checkbox" name="offshore"${start.offshore ? " checked" : ""}> The pin is out in the water, and divers swim to it ${tip(HELP.offshore)}</label></div>
     <fieldset class="field"><legend>${heading("Which way?", HELP.exit)}</legend><div class="choices">
       ${radio("exit", "", "In and out", start.exit === "")}
@@ -158,12 +176,14 @@ export function pointFields(start, { insideWater = false } = {}) {
         <input type="text" name="wiki" value="${esc(start.wiki)}" placeholder="en:SS Yongala, a Wikipedia URL, or Q123"></label>
     </details>
   </div>
-  ${
-    insideWater
-      ? ""
-      : `<label class="field level-only" data-levels="yes"><span>${heading("What kind of water?", HELP.water)}</span>
-    <select name="waterbody">${options(Object.entries(WATERBODIES), start.waterbody)}</select></label>`
-  }
+  <label class="field level-only" data-levels="yes access_point"><span>${heading("What kind of water?", HELP.water)}</span>
+    <select name="waterbody">${options(
+      Object.entries({
+        ...WATERBODIES,
+        ...(insideWater ? { "": "Not recorded" } : {}),
+      }),
+      start.waterbody,
+    )}</select></label>
   <div class="level-only" data-levels="yes attraction">
     <label class="field"><span>Maximum depth, metres</span>
       <input type="text" name="maxdepth" inputmode="decimal" value="${esc(start.maxdepth)}" placeholder="18 or 45.5"></label>

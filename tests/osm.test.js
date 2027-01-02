@@ -413,7 +413,7 @@ test("cards say what each element is", () => {
   };
   assert.equal(
     cardFacts(node, { site: true, locale: "en-AU" }),
-    "Way in (old entry tag) · Cave entrance · point · in by ladder or by steps · 17 m deep · 3 edits, the last on 2 Dec 2026",
+    "Way in (old entry tag) · Cave entrance · point · in by steps or by ladder · 17 m deep · 3 edits, the last on 2 Dec 2026",
   );
   assert.equal(cardFacts({ type: "way", tags: { natural: "water" } }), "area");
 });

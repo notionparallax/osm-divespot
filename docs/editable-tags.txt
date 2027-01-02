@@ -4,12 +4,16 @@
 # Extra rules in tags.js: natural, sinkhole, historic, waterway, steps and ladder may be added but never changed,
 # verified may only be removed, sport may only gain or lose scuba_diving, and the seamark
 # attributes below are never changed on a node that is that chart object. seamark:type is never written.
-# scuba_diving:bottom_type is only ever removed, when it moves to seamark:seabed_area:surface.
+# scuba_diving:type, waterbody and bottom_type are older tags that may only be removed, when scuba_diving:feature,
+# waterbody and seamark:seabed_area:surface replace them.
 ^sport$
 ^name$
 ^name:[a-z]{2,3}(-[A-Za-z]+)*$
 ^description$
-^scuba_diving:(divespot|entry|exit|type|waterbody|maxdepth|bottom_type)$
+^scuba_diving:(divespot|feature|entry|exit|maxdepth)$
+^scuba_diving:access_method:(boat|shore)$
+^waterbody$
+^scuba_diving:(type|waterbody|bottom_type)$
 ^seamark:seabed_area:surface$
 ^seamark:(seagrass|weed):category$
 ^historic$

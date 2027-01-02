@@ -36,7 +36,7 @@ test("new and existing points make the expected transition", () => {
   });
   assert.equal(newPoint.create.length, 1);
   assert.equal(newPoint.modify.length, 0);
-  assert.equal(newPoint.create[0].tags["scuba_diving:type"], "reef");
+  assert.equal(newPoint.create[0].tags["scuba_diving:feature"], "reef");
   assert.equal(newPoint.create[0].tags.check_date, date);
 
   const existing = {
@@ -135,11 +135,11 @@ test("new and existing points make the expected transition", () => {
 
 test("every offered kind and placement builds a valid tag transition", () => {
   const expected = {
-    wreck: { historic: "wreck", "scuba_diving:type": "wreck" },
-    reef: { "scuba_diving:type": "reef" },
-    wall: { "scuba_diving:type": "wall" },
-    cave: { natural: "cave_entrance", "scuba_diving:type": "cave" },
-    artificial: { "scuba_diving:type": "artificial" },
+    wreck: { historic: "wreck", "scuba_diving:feature": undefined },
+    reef: { "scuba_diving:feature": "reef" },
+    wall: { "scuba_diving:feature": "wall" },
+    cave: { natural: "cave_entrance", "scuba_diving:feature": "cave" },
+    artificial_reef: { "scuba_diving:feature": "artificial_reef" },
     other: {},
   };
   for (const kind of Object.keys(KINDS)) {
@@ -157,6 +157,13 @@ test("every offered kind and placement builds a valid tag transition", () => {
         allowlist,
       });
       const tags = plan.create[0].tags;
+      if (level === "access_point") {
+        // A way in has no divespot, and isn't what's dived.
+        assert.equal(tags["scuba_diving:divespot"], undefined);
+        assert.equal(tags["scuba_diving:feature"], undefined);
+        assert.equal(tags.waterway, "access_point");
+        continue;
+      }
       assert.equal(tags["scuba_diving:divespot"], level, `${kind}/${level}`);
       for (const [key, value] of Object.entries(expected[kind])) {
         if (level === "attraction" && ["natural"].includes(key)) continue;

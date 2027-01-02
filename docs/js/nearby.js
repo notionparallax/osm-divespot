@@ -3,20 +3,20 @@
 import { featureKind, possibleDuplicates } from "./discover.js";
 import { formatDistance } from "./geo.js";
 import { FEATURE_LABELS } from "./forms.js";
+import { siteKind } from "./sitestyle.js";
+import { entriesFromTags, oldEntry } from "./tags.js";
 import { byId as $, escapeHtml as esc, shownName } from "./ui.js";
 
-// AI-generated (Claude): what a dive site is, from scuba_diving:divespot.
-const DIVESPOT_WORDS = {
-  yes: "Dive site",
+// AI-generated (Claude): what a dive site is, from siteKind.
+const KIND_WORDS = {
+  site: "Dive site",
   attraction: "Something to see on a dive",
-  access_point: "Way in or out",
-  entry: "Way in (old entry tag)",
+  entry: "Way in or out",
 };
 
 const ENTRY_WORDS = {
   shore: "from shore",
   boat: "by boat",
-  pier: "from a pier",
   steps: "by steps",
   ladder: "by ladder",
 };
@@ -30,18 +30,20 @@ export function cardFacts(element, { site = false, locale } = {}) {
   const tags = element.tags;
   const facts = [];
   if (site) {
-    const divespot = tags["scuba_diving:divespot"];
-    facts.push(DIVESPOT_WORDS[divespot] || "Dive site");
+    facts.push(
+      oldEntry(tags) ? "Way in (old entry tag)" : KIND_WORDS[siteKind(tags)],
+    );
     const kind = featureKind(tags);
     if (kind && kind !== "entry") facts.push(FEATURE_LABELS[kind]);
   }
   facts.push(element.type === "node" ? "point" : "area");
-  const entry = (tags["scuba_diving:entry"] || "")
-    .split(";")
-    .map((v) => v.trim())
-    .filter(Boolean);
-  if (entry.length)
-    facts.push(`in ${entry.map((v) => ENTRY_WORDS[v] || v).join(" or ")}`);
+  const entries = entriesFromTags(tags);
+  // Steps and ladders are from shore too, so only the more exact words show.
+  const exact = entries.some((v) => v === "steps" || v === "ladder");
+  const words = entries
+    .filter((v) => !(exact && v === "shore"))
+    .map((v) => ENTRY_WORDS[v]);
+  if (words.length) facts.push(`in ${words.join(" or ")}`);
   const depth = tags["scuba_diving:maxdepth"];
   if (depth)
     facts.push(
