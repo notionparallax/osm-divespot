@@ -12,6 +12,7 @@ const KIND_WORDS = {
   site: "Dive site",
   attraction: "Something to see on a dive",
   entry: "Way in or out",
+  marker: "Marker on an underwater trail",
 };
 
 const ENTRY_WORDS = {

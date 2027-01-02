@@ -2,11 +2,11 @@
 // AI-generated (Claude)
 // How a dive site from the extract is drawn. The colour says what it is:
 // blue for a dive site or area, green for a way in or out, and a small white
-// dot for an attraction, since a trail can have dozens close together. A
+// dot for an attraction or trail marker, since a trail can have dozens close together. A
 // hollow marker needs a diver to look at it; a filled one is fine. Orange is
 // kept for the rings of sites still to map.
 
-import { directionFromTags, isWayIn } from "./tags.js";
+import { directionFromTags, isTrailMarker, isWayIn } from "./tags.js";
 
 export const COLOURS = {
   site: "#1769aa",
@@ -21,6 +21,7 @@ export function siteKind(tags) {
   const divespot = tags["scuba_diving:divespot"];
   if (isWayIn(tags) || divespot === "access_point" || divespot === "entry")
     return "entry";
+  if (isTrailMarker(tags)) return "marker";
   if (divespot === "attraction") return "attraction";
   return "site";
 }
@@ -40,10 +41,10 @@ export function needsDiver(tags) {
   if (tags.name || tags["name:en"]) return "";
   if (misplacedName(tags))
     return "Its name is in the wrong tag, scuba_diving:divespot.";
-  // A numbered marker on an underwater trail is fine with just a ref, and a
-  // way in or out needn't have a name at all.
+  // An attraction is fine with just a ref, as older trail markers have. A trail
+  // marker and a way in or out needn't have a name at all.
   if (siteKind(tags) === "attraction" && tags.ref) return "";
-  if (siteKind(tags) === "entry") return "";
+  if (["entry", "marker"].includes(siteKind(tags))) return "";
   return "It has no name yet.";
 }
 
@@ -72,7 +73,7 @@ export function describeAccess(tags) {
 export function siteMarkerStyle(tags) {
   const kind = siteKind(tags);
   const hollow = Boolean(needsDiver(tags));
-  if (kind === "attraction") {
+  if (kind === "attraction" || kind === "marker") {
     return {
       radius: hollow ? 3 : 2.5,
       weight: hollow ? 1.5 : 1,

@@ -43,7 +43,7 @@ const heading = (label, help) => `${esc(label)}${help ? ` ${tip(help)}` : ""}`;
 const HELP = {
   site: "Whatever the name in your logbook belongs to, with the pin on it. If you'd log the wreck, that's the wreck, even if you swim out to it. If you'd log the bay or the entry, that's where you get in.",
   attraction:
-    "Something you see on a dive that you'd log under another name, such as a numbered drum on a trail, a sculpture or a sunken plane in a quarry. Put the pin on it.",
+    "Something you see on a dive that you'd log under another name, such as a sculpture or a sunken plane in a quarry. Put the pin on it. Numbered markers on an underwater trail aren't this: add those in a full OpenStreetMap editor such as iD.",
   access:
     "Steps, a ladder or a beach that divers use to get in or out, but wouldn't log as the site, such as the beach you swim out to a wreck from. Only needed when it isn't already a dive site's pin. It needs no name: use the description to say what it's for.",
   name: "The name divers use locally. A dive site needs one; for the others it's optional.",

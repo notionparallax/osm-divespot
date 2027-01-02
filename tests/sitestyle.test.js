@@ -100,3 +100,16 @@ test("direction is described in words", () => {
     /only get out.*seasons differ/,
   );
 });
+
+test("a trail marker is a small dot that needs no name, not an attraction", () => {
+  const drum = {
+    sport: "scuba_diving",
+    tourism: "information",
+    information: "route_marker",
+    ref: "1",
+  };
+  assert.equal(siteKind(drum), "marker");
+  assert.equal(needsDiver(drum), "");
+  assert.deepEqual(siteMarkerStyle(drum), siteMarkerStyle(trailDrum));
+  assert.equal(displayName(drum), "1");
+});

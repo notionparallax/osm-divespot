@@ -8,7 +8,7 @@ This is a working list for [a discussion on the OpenStreetMap forum](https://com
 - Everything with a `:divespot` also has `sport=scuba_diving`.
 - **The site is whatever the logbook name belongs to.** That gets `:divespot=yes`, and the pin goes on it. If divers log the wreck's name, the wreck is the site. If they log the name of the entry or the bay, the entry is.
 - `:divespot=attraction` is something to see on a dive that's logged under another name. It's its own point. A way in or out that isn't the site itself has `waterway=access_point` + `sport=scuba_diving`, with no `:divespot`.
-- `waterway=access_point` only goes on a point where divers get into the water from land or a structure, never on one offshore.
+- `waterway=access_point` only goes on a point where divers get into the water from land or a structure, never on one offshore. If you can't get into the water from the pin, such as at the mouth of a cave with the water further in, it isn't an access point.
 - `:feature` is what the dive is mainly on: `reef`, `wall`, `wreck`, `cavern`, `cave`, `mine` or `artificial_reef`. It goes on the dive's own point, takes one value, and is left out if another tag there already says it, such as `historic=wreck`.
 - **Getting in and out:** `:entry` and `:exit` are yes/no, and leaving them out means both work. `:access_method:boat=yes` and `:access_method:shore=yes` say how divers reach a site that's away from the way in.
 - **Permission:** `scuba_diving=no` means diving isn't allowed, and `scuba_diving=permit` means divers need a permit. Otherwise, leave it out.

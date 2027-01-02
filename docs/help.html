@@ -26,8 +26,27 @@
   <h2>What do you want to do?</h2>
   <img class="flow" src="img/flow-task.svg" alt="Flowchart. If a dive site is on the map as a dot, click it to check or correct it. If it's an orange ring, click it, choose Map this site, and move the pin to where it really is. If nothing is there, place the pin on the dive site. Then check what's nearby: if it's already mapped, check or correct it; if not, add a new point. If you've dived it, review and save; if not, leave a note instead.">
 
+  <h2>Add a simple dive site</h2>
+  <p>Most dives only need one pin. The form asks these questions and adds the tags for you; they're shown here for anyone using another OpenStreetMap editor.</p>
+  <img class="flow" src="img/flow-simple.svg" alt="Flowchart. Start with the name you'd log, sport=scuba_diving and scuba_diving:divespot=yes. How do you get to it? If you get in right there from land or a pier, put the pin where you get in and add waterway=access_point. If a boat drops you on it, put the pin on the site and add scuba_diving:access_method:boat=yes. If you swim out to it, put the pin on the site and add scuba_diving:access_method:shore=yes. What's down there? For a wreck, add historic=wreck. For a reef, wall, cavern, cave, mine or artificial reef, add scuba_diving:feature with that value. For none of these, add nothing. Is it in the sea? If not, add waterbody, such as lake, river or quarry. Is there more to add? If not, review and save. If so, save, then see the list below.">
+  <ul>
+    <li><strong>By boat and from shore?</strong> Put the pin on the site, and add both.</li>
+    <li><strong>In a cave?</strong> If you can't get into the water from the pin, because the water starts further in, leave out <code>waterway=access_point</code>.</li>
+  </ul>
+
+  <h3>Is there more to add?</h3>
+  <p>Each of these is an extra detail or its own pin. You can add them later, or leave them for someone else.</p>
+  <ul>
+    <li><strong>You swam out to it:</strong> add a pin where you got in (<a href="#swim-out">example 8</a>).</li>
+    <li><strong>You get out somewhere else:</strong> set the site to <strong>In only</strong>, and add a pin for the way out (<a href="#separate-exit">example 5</a>).</li>
+    <li><strong>There are steps or a ladder:</strong> tick them on the pin where you get in.</li>
+    <li><strong>There's something worth seeing on the dive,</strong> such as a sculpture or a sunken plane: add a pin on it, as <strong>Something to see on a dive</strong>.</li>
+    <li><strong>There's an underwater trail:</strong> see <a href="#trail">example 6</a>.</li>
+    <li><strong>You need to book or pay:</strong> fill in <strong>Access and bookings</strong>.</li>
+  </ul>
+
   <h2>What is this pin?</h2>
-  <p>The form's first question. A dive site is whatever the name in your logbook belongs to, and the pin goes on it. If you'd log a wreck by its name, the site is the wreck, even if you swim out to it from a beach. If you'd log the bay or the entry, the site is where you get in.</p>
+  <p>The form's first question. For a simple dive site, choose <strong>A dive site</strong>. A dive site is whatever the name in your logbook belongs to, and the pin goes on it. If you'd log a wreck by its name, the site is the wreck, even if you swim out to it from a beach. If you'd log the bay or the entry, the site is where you get in.</p>
   <img class="flow" src="img/flow-pin.svg" alt="Flowchart. Would a diver write it in their logbook as the site? Then it's a dive site. If not, do divers see it on a dive they'd log under another name? Then it's something to see on a dive. If not, do divers get in or out there? Then it's a way in or out. Otherwise it probably isn't a dive point: leave a note.">
 
   <h2>Examples</h2>
@@ -71,7 +90,7 @@
   </section>
 
   <section class="scenario">
-    <h3>5. You get in at one place and out at another</h3>
+    <h3 id="separate-exit">5. You get in at one place and out at another</h3>
     <p>For example, at Shark Point in Sydney divers jump in off the rocks, and swim round to the steps at Clovelly to get out.</p>
     <ol>
       <li>Map where divers get in, as <strong>A dive site</strong>, with <strong>Which way?</strong> set to <strong>In only</strong>.</li>
@@ -80,11 +99,11 @@
   </section>
 
   <section class="scenario">
-    <h3>6. There's an underwater trail</h3>
+    <h3 id="trail">6. There's an underwater trail</h3>
     <p>For example, the numbered drums on the Gordons Bay trail in Sydney.</p>
     <ol>
       <li>Divers log it as Gordons Bay, so map where they get in, as <strong>A dive site</strong>.</li>
-      <li>Add each marker as <strong>Something to see on a dive</strong>, with its pin on the marker. It needs no name.</li>
+      <li>The markers show the way, so they aren't things to see. This page can't add them yet: use a full OpenStreetMap editor such as iD, and give each one <code>tourism=information</code>, <code>information=route_marker</code>, <code>sport=scuba_diving</code> and its number as <code>ref</code>.</li>
     </ol>
   </section>
 
@@ -98,7 +117,7 @@
   </section>
 
   <section class="scenario">
-    <h3>8. You swim out to a wreck from the beach</h3>
+    <h3 id="swim-out">8. You swim out to a wreck from the beach</h3>
     <p>For example, the Omeo at Coogee in Western Australia. Divers log the wreck's name, so the wreck is the site.</p>
     <ol>
       <li>Put the pin on the wreck, and map it as <strong>A dive site</strong>. Tick <strong>Shore or pier</strong>, and set <strong>What do you dive?</strong> to <strong>Wreck</strong>.</li>

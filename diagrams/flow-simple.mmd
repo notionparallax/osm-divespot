@@ -1,0 +1,19 @@
+%% AI-generated (Claude). Rendered to docs/img/flow-simple.svg; see diagrams/README.md.
+flowchart TD
+  S["Use the name you'd log<br/>sport=scuba_diving<br/>scuba_diving:divespot=yes"] --> A{How do you get to it?}
+  A -->|You get in right there,<br/>from land or a pier| P["Pin where you get in<br/>waterway=access_point"]
+  A -->|A boat drops you on it| Q["Pin on the site<br/>scuba_diving:access_method:boat=yes"]
+  A -->|You swim out to it| R["Pin on the site<br/>scuba_diving:access_method:shore=yes"]
+  P --> B{What's down there?}
+  Q --> B
+  R --> B
+  B -->|A wreck| W["historic=wreck"]
+  B -->|Reef, wall, cavern, cave,<br/>mine or artificial reef| F["scuba_diving:feature=<br/>reef, wall, cavern, cave,<br/>mine or artificial_reef"]
+  B -->|None of these| C{Is it in the sea?}
+  W --> C
+  F --> C
+  C -->|Yes| D{Is there more to add?}
+  C -->|No| L["waterbody=<br/>lake, river, quarry..."]
+  L --> D
+  D -->|No| Z[Review and save]
+  D -->|Yes| M[Save, then see the list below]

@@ -10,6 +10,7 @@ import {
   parseAllowlist,
   answersFromTags,
   boatOnly,
+  isTrailMarker,
   oldEntry,
   today,
   waterAround,
@@ -255,6 +256,9 @@ function renderDetails() {
         : `<p>This is mapped, but not yet as a dive site. Saving adds sport=scuba_diving and the details below. Its other tags stay as they are.</p>`) +
       (oldEntry(t.tags)
         ? `<p class="warning">This was mapped as an "entry", which the tagging no longer uses. Choose what it is under <strong>What is this pin?</strong>: usually a dive site, if divers would log it by this name.</p>`
+        : "") +
+      (isTrailMarker(t.tags)
+        ? `<p>This is a marker on an underwater trail. You can correct its position or depth here, but leave <strong>What is this pin?</strong> blank.</p>`
         : "") +
       `<p class="muted"><a href="${esc(elementUrl(t.type, t.id))}" target="_blank" rel="noopener">${esc(`${t.type}/${t.id}`)}</a>, version ${t.version}.
       ${t.type === "node" ? "Drag the pin if the position is wrong." : "Its position can't be moved here."}</p>

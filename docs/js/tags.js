@@ -282,6 +282,11 @@ export function directionFromTags(tags) {
   return EXITS.includes(tags[EXIT_KEY]) ? tags[EXIT_KEY] : "";
 }
 
+/** True for a numbered marker on an underwater trail, which shows the way and isn't something to see. */
+export const isTrailMarker = (tags) =>
+  tags["scuba_diving:divespot"] === undefined &&
+  tags.information === "route_marker";
+
 /** True for a way in or out that isn't a site: an access point or slipway for divers, with no divespot. */
 export const isWayIn = (tags) =>
   tags["scuba_diving:divespot"] === undefined &&

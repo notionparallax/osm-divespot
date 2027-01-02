@@ -8,7 +8,7 @@ Dive sites saved here appear the next day in [osm-dive-data](https://github.com/
 
 ## How it works
 
-First-time visitors see a short welcome, which **About** in the header opens again. [`docs/help.html`](docs/help.html) is the help page: two flowcharts and ten worked examples. The flowcharts are written in Mermaid in [`diagrams/`](diagrams/README.md) and rendered to SVG.
+First-time visitors see a short welcome, which **About** in the header opens again. [`docs/help.html`](docs/help.html) is the help page: three flowcharts and ten worked examples. The flowcharts are written in Mermaid in [`diagrams/`](diagrams/README.md) and rendered to SVG.
 
 1. **Place the pin.** Click the map at street level, paste coordinates, or arrive from a link that carries a position. The **Satellite** layer has Esri's place names on top, so the photos can be found by country, island, water or town.
 2. **Check what's nearby.** The page lists dive sites within 500 m. Each says what it is, whether it's a point or an area, how divers get in, how deep it is and when it was last edited, so sites with the same name can be told apart. Two sites with the same name within 100 m are marked as possibly mapped twice. It also shows mapped lakes, beaches, reefs, piers, slipways and pools as context for placing an entry point. A whole lake or other area tagged `sport=scuba_diving` is shown as context too, not offered for editing.
@@ -38,12 +38,14 @@ This follows the [forum discussion](https://community.openstreetmap.org/t/dive-s
 | Answer | Tagging |
 |---|---|
 | A dive site: whatever the logbook name belongs to | `scuba_diving:divespot=yes` |
-| Something to see on a dive that's logged under another name, such as the drums on a trail | `scuba_diving:divespot=attraction` |
+| Something to see on a dive that's logged under another name, such as a sunken plane in a quarry | `scuba_diving:divespot=attraction` |
 | A way in or out that isn't the site itself. It needs no name; `description` says what it's for. | `waterway=access_point` + `sport=scuba_diving`, with no `:divespot` |
 
 Older edits used `divespot=access_point` or `divespot=entry`, which the map still draws as ways in. Most of the `entry` ones are really dive sites, so the page doesn't convert them: when a diver opens one, it asks them to answer **What is this pin?** again before saving. More complex sites, such as one entry serving several dives, are left to full OSM editors.
 
 **Sharing a point.** If a point already marks the exact place where divers get in, such as a slipway, the dive tags go on that point. Only tags about diving are added; `name`, `access` and `description` change only if the new value is true for everyone who uses the point. A separate point is right only when the place is different, or a general tag would have to say two things. One entry never has two dive points.
+
+The numbered markers on an underwater trail show the way, so they aren't attractions. They're `tourism=information` + `information=route_marker` + `ref` + `sport=scuba_diving`, added in a full editor. The map draws them as small white dots, and the page can correct their position and depth.
 
 A way in or out has to be a point. Where a pier is drawn as an area, the dive tags go on a separate point on its edge.
 
